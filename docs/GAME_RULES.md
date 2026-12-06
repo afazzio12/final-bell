@@ -1,6 +1,6 @@
 # Final Bell: Dice Wrestling (working title)
 
-Rules draft v0.3. The demo implements everything below for two wrestlers (Tomas Havel and Cole Brannigan), including move cards. Traits and the other six wrestlers are Phase 2.
+Rules draft v0.4. Everything below is implemented: eight wrestlers with traits, move cards, and a computer opponent.
 
 All numbers marked **(tune)** are starting values to be adjusted by simulation in Phase 2.
 
@@ -18,13 +18,13 @@ Reduce your opponent's Health to 0 before they do the same to you.
 
 | Item | Detail |
 |---|---|
-| Health | 23 to 24 in the demo **(tune)** |
+| Health | 19 to 25 **(tune)** |
 | Action dice | 6 |
 | Super die | 1, locked at the start of the match |
 | Mat | 5 levels stacked bottom to top. Each level has a climb space (left) and a strike space (right) |
 | Recover space | One per mat, usable from level 3 |
 | Move cards | 3 signature moves added to the shared deck |
-| Trait | One small passive ability (Phase 2) |
+| Trait | One small passive ability (six of the eight wrestlers have one) |
 
 ## The dice
 
@@ -100,7 +100,7 @@ Each level shows two symbols:
 
 From level 3, you may instead spend a die showing the recover symbol (Heat for both demo wrestlers) to gain 3 Health and clear your mat. Recovery cannot raise Health above its starting value.
 
-### Demo mats
+### Example mats
 
 | Level | Havel: climb / strike / damage | Brannigan: climb / strike / damage |
 |---|---|---|
@@ -195,18 +195,22 @@ Every wrestler is built from the same points budget so custom wrestlers stay bal
 
 ### Starter roster (original characters, grounded sporting tone)
 
-| Wrestler | Style | Health | Mat leans on | Trait (draft) |
-|---|---|---|---|---|
-| Cole Brannigan | Powerhouse | 23 | Grapple, Strike | Level 5 strike deals +1 |
-| Mika Sorensen | Technician | 19 | Grapple, Guard | First Dig Deep each match is free |
-| Dez Okoro | High flyer | 18 | Aerial, Heat | Super die unlocks at level 3 |
-| Ruth Calloway | Brawler | 21 | Strike, Strike | Level 1 and 2 strikes cannot be fully blocked |
-| Ines Vidal | Submission specialist | 19 | Grapple, Heat | When she strikes from her mat, the opponent's mat loses its top die |
-| Tomas Havel | All-rounder | 24 | One of each | None. A more varied mat instead |
-| Jun Arakaki | Striker | 19 | Strike, Aerial | Rerolls one die for free on the opening roll each turn |
-| Priya Nair | Counter wrestler | 20 | Guard, Heat | Blocking all damage from an attack deals 1 back |
+All eight are built. Each also brings 3 signature moves to the shared deck.
 
-Names, traits and numbers are drafts. Each wrestler's 3 signature moves will be designed alongside the card list.
+| Wrestler | Style | Health | Strike damage, levels 1 to 5 | Trait |
+|---|---|---|---|---|
+| Tomas Havel | All-rounder | 19 | 1, 2, 4, 6, 9 | None. The most varied mat |
+| Cole Brannigan | Powerhouse | 19 | 1, 2, 4, 7, 10 | None. The heaviest top level |
+| Dez Okoro | High flyer | 23 | 2, 3, 4, 7, 10 | Hang Time: unlocks the Super die at level 3 |
+| Ruth Calloway | Brawler | 25 | 2, 3, 5, 7, 9 | Heavy Leather: mat strikes always deal at least 1 |
+| Ines Vidal | Submission specialist | 23 | 1, 2, 4, 5, 8 | Wear Them Down: mat strikes knock the top die off the opponent's mat |
+| Mika Sorensen | Technician | 23 | 1, 2, 3, 5, 8 | Ring IQ: starts with a free Dig Deep |
+| Jun Arakaki | Striker | 22 | 1, 3, 5, 7, 10 | Pinpoint: mat strikes ignore 1 Guard |
+| Priya Nair | Counter wrestler | 21 | 1, 2, 3, 5, 8 | Make Them Miss: a clean block costs the attacker 1 Health |
+
+Each wrestler's full mat (climb and strike symbols) and signature moves are shown on the wrestler select screen and defined in `src/engine/wrestlers.ts`.
+
+Health differs because mats differ in difficulty: Guard appears twice on every die, so mats that climb or strike with Guard fill faster and are given lower damage or Health.
 
 ## Winning
 
@@ -226,4 +230,4 @@ The opponent reaches 0 Health. Two-player matches only for now.
 
 ## Target match length
 
-10 to 15 minutes. With moves in play, the demo's two wrestlers simulate at a median of 11 turns per player (computer vs computer, 4,000 matches), with Havel winning 51.1% against Brannigan and the first player winning 48.9%. With no limit on dice placed per turn, a level 5 strike lands on a player's first turn in about 18% of matches. Health for the other six wrestlers is untested and will be tuned the same way.
+10 to 15 minutes. Across all 28 pairings of the eight wrestlers (computer vs computer, 500 matches each), every wrestler wins between 48.7% and 51.5% overall, no single pairing is worse than 42 to 58, the first player wins 48.5%, and the median match is 11.5 turns per player. With no limit on dice placed per turn, a level 5 strike can land on a player's first turn.

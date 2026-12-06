@@ -46,13 +46,13 @@ function newPlayer(w: Wrestler): Player {
     dice.push({ id: i, power: false, face: 'guard', loc: 'pool', used: false });
   }
   dice.push({ id: POWER_ID, power: true, face: 'wild', loc: 'aside', used: false });
-  return { wrestler: w, health: w.maxHealth, dice, ladder: [], hand: [], freeDigs: 0, rolled: false, boost: 0, weaken: 0 };
+  return { wrestler: w, health: w.maxHealth, dice, ladder: [], hand: [], freeDigs: w.trait?.kind === 'freeDig' ? 1 : 0, rolled: false, boost: 0, weaken: 0 };
 }
 
 export function newGame(a: Wrestler, b: Wrestler, seed: number, first: 0 | 1 = 0): GameState {
   const second = (1 - first) as 0 | 1;
   const players: [Player, Player] = [newPlayer(a), newPlayer(b)];
-  players[second].freeDigs = 1;
+  players[second].freeDigs += 1;
   const s: GameState = {
     players,
     active: first,
@@ -217,10 +217,12 @@ function cap(x: string) {
   return x[0].toUpperCase() + x.slice(1);
 }
 
-function startAttack(s: GameState, base: number): number {
+/** fromMat: a strike from the mat, which is what wrestler traits apply to */
+function startAttack(s: GameState, base: number, fromMat = false): number {
   const me = s.players[s.active];
+  const trait = fromMat ? me.wrestler.trait?.kind : undefined;
   const damage = base + me.boost;
-  s.pending = { damage, weaken: me.weaken };
+  s.pending = { damage, weaken: me.weaken + (trait === 'pierce' ? 1 : 0), min: trait === 'chip' ? 1 : 0 };
   me.boost = 0;
   me.weaken = 0;
   s.phase = 'defend';
@@ -246,6 +248,8 @@ function strip(p: Player, n: number): number {
   while (removed < n && p.ladder.length > 0) {
     const id = p.ladder.pop()!;
     p.dice[id].loc = 'pool';
+    // knocked loose: out of play (it does not block) until its owner next rolls
+    p.dice[id].used = true;
     removed++;
   }
   const power = p.dice[POWER_ID];
@@ -312,8 +316,12 @@ export function apply(prev: GameState, a: Action): GameState {
       const lv = me.wrestler.levels[a.level];
       dieFor(me, lv.strike)!.used = true;
       clearMat(me);
-      const dmg = startAttack(s, lv.damage);
+      const dmg = startAttack(s, lv.damage, true);
       log(s, s.active, `${name} strikes from level ${a.level + 1} for ${dmg}.`, 'hit');
+      if (me.wrestler.trait?.kind === 'strip' && opp.ladder.length > 0) {
+        strip(opp, 1);
+        log(s, oppIdx, `${me.wrestler.trait.name}: ${opp.wrestler.name} loses the top die from the mat.`);
+      }
       return s;
     }
 
@@ -463,15 +471,16 @@ export function apply(prev: GameState, a: Action): GameState {
       const power = opp.dice[POWER_ID];
       if (opp.ladder.length < opp.wrestler.powerRung && power.loc === 'pool') power.loc = 'aside';
       const damage = s.pending.damage;
-      const taken = Math.max(0, damage - blocked);
+      const taken = Math.min(damage, Math.max(s.pending.min, damage - blocked));
       opp.health = Math.max(0, opp.health - taken);
-      s.lastBlock = { defender: oppIdx, damage, blocked: Math.min(blocked, damage), taken };
+      s.lastBlock = { defender: oppIdx, damage, blocked: damage - taken, taken };
+      if (taken === 0 && damage > 0 && opp.wrestler.trait?.kind === 'counter') counter += 1;
       log(
         s,
         oppIdx,
         taken === 0
           ? `${opp.wrestler.name} blocks all ${damage}.`
-          : `${opp.wrestler.name} blocks ${Math.min(blocked, damage)} and takes ${taken}.`,
+          : `${opp.wrestler.name} blocks ${damage - taken} and takes ${taken}.`,
         taken === 0 ? 'block' : 'hit',
       );
       s.pending = null;

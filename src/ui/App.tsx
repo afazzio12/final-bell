@@ -6,18 +6,21 @@ import { Match } from './Match';
 
 export function App() {
   const [pick, setPick] = useState<Wrestler>(WRESTLERS[0]);
-  const [playing, setPlaying] = useState(false);
+  const [oppId, setOppId] = useState('random');
+  /** the opponent for the match in progress, or null on the menu */
+  const [cpu, setCpu] = useState<Wrestler | null>(null);
   const [rules, setRules] = useState(false);
-  const cpu = WRESTLERS.find((w) => w.id !== pick.id)!;
+  const others = WRESTLERS.filter((w) => w.id !== pick.id);
+  const start = () => setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
 
   return (
     <>
-      {playing ? (
-        <Match you={pick} cpu={cpu} onQuit={() => setPlaying(false)} onRules={() => setRules(true)} />
+      {cpu ? (
+        <Match you={pick} cpu={cpu} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
       ) : (
         <main className="menu">
           <h1 className="title">Final Bell</h1>
-          <p className="subtitle">Dice Wrestling · Demo</p>
+          <p className="subtitle">Dice Wrestling</p>
           <h2>Choose your wrestler</h2>
           <div className="roster">
             {WRESTLERS.map((w) => (
@@ -44,6 +47,11 @@ export function App() {
                   </div>
                 </div>
                 <p>{w.blurb}</p>
+                {w.trait && (
+                  <p className="card-trait">
+                    <strong>{w.trait.name}:</strong> {w.trait.text}
+                  </p>
+                )}
                 <div className="card-mat">
                   {w.levels
                     .map((lv, i) => ({ lv, i }))
@@ -67,11 +75,20 @@ export function App() {
               </button>
             ))}
           </div>
-          <p className="versus">
-            You will face <strong>{cpu.name}</strong>. A coin flip decides who goes first.
-          </p>
+          <label className="versus">
+            Opponent
+            <select value={others.some((w) => w.id === oppId) ? oppId : 'random'} onChange={(e) => setOppId(e.target.value)}>
+              <option value="random">Random</option>
+              {others.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name} ({w.style})
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="versus-note">A coin flip decides who goes first.</p>
           <div className="menu-actions">
-            <button type="button" className="btn btn-primary btn-big" onClick={() => setPlaying(true)}>
+            <button type="button" className="btn btn-primary btn-big" onClick={start}>
               Start match
             </button>
             <button type="button" className="btn btn-big" onClick={() => setRules(true)}>

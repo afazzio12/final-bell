@@ -282,10 +282,79 @@ describe('defence', () => {
   });
 });
 
+describe('traits', () => {
+  const get = (id: string) => WRESTLERS.find((w) => w.id === id)!;
+
+  /** attacker climbs two levels and strikes from level 2 against a defender showing only Guards */
+  function strikeAt(attackerId: string, defenderId: string) {
+    const atk = get(attackerId);
+    let s = apply(newGame(atk, get(defenderId), 3, 0), { type: 'roll' });
+    const faces: Face[] = [atk.levels[0].climb, atk.levels[1].climb, atk.levels[1].strike, 'heat', 'heat', 'heat'];
+    faces.forEach((f, i) => (s.players[0].dice[i].face = f));
+    s.players[1].dice.forEach((d) => {
+      if (!d.power) d.face = 'guard';
+    });
+    s = apply(s, { type: 'place', die: 0 });
+    s = apply(s, { type: 'place', die: 1 });
+    return apply(s, { type: 'strike', level: 1 });
+  }
+
+  it('chip: a fully blocked mat strike still deals 1', () => {
+    const s = apply(strikeAt('calloway', 'havel'), { type: 'block', pull: 0 });
+    expect(s.lastBlock!.taken).toBe(1);
+  });
+
+  it('pierce: mat strikes ignore one Guard', () => {
+    expect(strikeAt('arakaki', 'havel').pending!.weaken).toBe(1);
+  });
+
+  it('strip: a mat strike knocks the top die off the defender mat', () => {
+    const atk = get('vidal');
+    let s = apply(newGame(atk, havel, 3, 0), { type: 'roll' });
+    const faces: Face[] = [atk.levels[0].climb, atk.levels[1].climb, atk.levels[1].strike, 'heat', 'heat', 'heat'];
+    faces.forEach((f, i) => (s.players[0].dice[i].face = f));
+    const def = s.players[1];
+    [0, 1].forEach((id) => {
+      def.dice[id].loc = 'ladder';
+      def.ladder.push(id);
+    });
+    s = apply(s, { type: 'place', die: 0 });
+    s = apply(s, { type: 'place', die: 1 });
+    s = apply(s, { type: 'strike', level: 1 });
+    expect(s.players[1].ladder).toEqual([0]);
+    expect(s.players[1].dice[1].used).toBe(true); // the loose die does not block
+  });
+
+  it('counter: a clean block costs the attacker 1 Health', () => {
+    let s = strikeAt('havel', 'nair');
+    const before = s.players[0].health;
+    s = apply(s, { type: 'block', pull: 0 });
+    expect(s.lastBlock!.taken).toBe(0);
+    expect(s.players[0].health).toBe(before - 1);
+  });
+
+  it('freeDig and earlySuper are set up from the wrestler data', () => {
+    expect(newGame(get('sorensen'), havel, 1, 0).players[0].freeDigs).toBe(1);
+    expect(newGame(havel, get('sorensen'), 1, 0).players[1].freeDigs).toBe(2);
+    expect(get('okoro').powerRung).toBe(3);
+  });
+
+  it('every wrestler has 5 levels, 3 signatures and a climbable mat', () => {
+    for (const w of WRESTLERS) {
+      expect(w.levels.length).toBe(5);
+      expect(w.signatures.length).toBe(3);
+      expect(w.heal.level).toBeLessThanOrEqual(5);
+    }
+    expect(new Set(WRESTLERS.map((w) => w.id)).size).toBe(8);
+  });
+});
+
 describe('full matches', () => {
   it('AI vs AI always finishes with a winner and never loses a die or a card', () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      let s = newGame(havel, brannigan, seed, (seed % 2) as 0 | 1);
+    for (let seed = 1; seed <= 64; seed++) {
+      const a = WRESTLERS[seed % 8];
+      const b = WRESTLERS[(seed * 3 + 1) % 8 === seed % 8 ? (seed + 1) % 8 : (seed * 3 + 1) % 8];
+      let s = newGame(a, b, seed, (seed % 2) as 0 | 1);
       let steps = 0;
       while (s.phase !== 'over') {
         s = apply(s, chooseAction(s));

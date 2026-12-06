@@ -4,6 +4,27 @@ Phases: Plan (this session) > Phase 1 Demo > Phase 2 Full game > Phase 3 Polish.
 
 Effort is given in focused build sessions with Claude doing the coding and you play-testing between sessions. One session is roughly half a day of back-and-forth. A solo human developer would need about 3 to 4 times as long.
 
+## Status
+
+The original plan below is kept for reference. Where things stand now:
+
+| Item | Status |
+|---|---|
+| Phase 1 demo (core rules, one AI level, match screen, rules page) | Done |
+| Move cards and Market (planned for Phase 2) | Done |
+| Vertical mat with a strike die per level, Super die | Done |
+| Full roster of 8 wrestlers with traits and signatures | Done |
+| Balance simulator (`npm run sim`, with a `tune` option) | Done |
+| Version control | Done (local git) |
+| Easy and hard AI | Next |
+| Two players on one device | To do |
+| Saving, match history, installable app (PWA), hosting for phones | To do |
+| Wrestler creator | To do |
+| Tutorial and tighter phone layout | To do |
+| Phase 3 polish | Not started |
+
+Rule changes made during play-testing, all recorded in GAME_RULES.md: dice stay locked on a move until it is used; no limit on dice placed per turn; blocking uses the Guards already showing instead of a roll.
+
 ## Tech choices (all phases)
 
 | Choice | Why |

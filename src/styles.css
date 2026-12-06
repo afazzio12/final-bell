@@ -156,10 +156,35 @@ p {
   color: var(--muted);
 }
 .versus {
-  margin: 18px 0;
-  color: var(--muted);
+  margin: 18px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
 }
-.versus strong {
+.versus select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  flex: 1;
+  max-width: 320px;
+}
+.versus-note {
+  color: var(--muted);
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+}
+.card-trait,
+.trait {
+  font-size: 0.8rem;
+  color: var(--w-accent) !important;
+}
+.trait strong,
+.card-trait strong {
   color: var(--text);
 }
 .menu-actions {

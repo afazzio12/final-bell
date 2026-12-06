@@ -65,6 +65,12 @@ export function Panel({ game, idx, you, onPlace, onStrike, onHeal, onUse, onDisc
         <div className={`health-fill ${pct <= 30 ? 'low' : ''}`} style={{ width: `${pct}%` }} />
       </div>
 
+      {w.trait && (
+        <p className="trait">
+          <strong>{w.trait.name}:</strong> {w.trait.text}
+        </p>
+      )}
+
       <div className="panel-body">
         {/* ---- the mat: levels stacked bottom to top ---- */}
         <div className="mat" aria-label="Mat">

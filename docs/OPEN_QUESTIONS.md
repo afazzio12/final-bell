@@ -2,6 +2,26 @@
 
 Decisions for you. Each has a recommendation, which is what the plan assumes until you say otherwise.
 
+## Decided so far
+
+| Question | Decision |
+|---|---|
+| 1. Closeness to the reference game | Same structure, original content |
+| 2. Pins and kick-outs | Knockout only |
+| 3. Move cards in the demo | Included |
+| 6. Starter roster | The 8 drafted wrestlers are built. Names and styles can still change |
+| 9. Pass and play privacy | All information is open (dice and held moves are face up) |
+| 10. First-player balance | Second player gets one free Dig Deep and an opening roll to block with |
+
+Still open: 4 (final name), 5 (hosting for phones), 7 (creator freedom), 8 (avatar style), and the Phase 3 list.
+
+New questions from play-testing:
+
+- **Should a Guard block more than one attack in a turn?** Currently yes: Guards are not used up.
+- **First-turn big hits.** With no limit on dice placed per turn, a level 5 strike can land on a first turn. Leave it, or soften it some other way?
+
+The original questions follow for reference.
+
 ## Needed before Phase 1 starts
 
 ### 1. How close to the reference game should this be?

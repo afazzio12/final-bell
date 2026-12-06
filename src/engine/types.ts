@@ -55,6 +55,18 @@ export interface Held {
   ready: boolean;
 }
 
+/**
+ * A wrestler's passive ability.
+ * chip: mat strikes always deal at least 1.  strip: mat strikes knock the top die off the opponent's mat.
+ * pierce: mat strikes ignore 1 Guard.  counter: blocking an attack completely costs the attacker 1 Health.
+ * freeDig: starts with a free Dig Deep.  earlySuper: Super die unlocks a level early (set by powerRung).
+ */
+export interface Trait {
+  kind: 'chip' | 'strip' | 'pierce' | 'counter' | 'freeDig' | 'earlySuper';
+  name: string;
+  text: string;
+}
+
 export interface Wrestler {
   id: string;
   name: string;
@@ -69,6 +81,7 @@ export interface Wrestler {
   color: string;
   accent: string;
   signatures: Omit<CardDef, 'uid' | 'owner'>[];
+  trait?: Trait;
 }
 
 export interface Player {
@@ -107,7 +120,8 @@ export interface GameState {
   phase: Phase;
   /** paid Dig Deeps taken this turn */
   digs: number;
-  pending: { damage: number; weaken: number } | null;
+  /** min = damage that cannot be blocked */
+  pending: { damage: number; weaken: number; min: number } | null;
   lastBlock: BlockResult | null;
   winner: 0 | 1 | null;
   /** counts every player turn, starting at 1 */
