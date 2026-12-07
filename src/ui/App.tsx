@@ -17,6 +17,7 @@ export function App() {
   /** the opponent for the match in progress, or null on the menu */
   const [cpu, setCpu] = useState<Wrestler | null>(null);
   const [level, setLevel] = useState<Level>('normal');
+  const [twoP, setTwoP] = useState(false);
   const [rules, setRules] = useState(false);
   const others = WRESTLERS.filter((w) => w.id !== pick.id);
   const start = () => setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
@@ -24,12 +25,23 @@ export function App() {
   return (
     <>
       {cpu ? (
-        <Match you={pick} cpu={cpu} level={level} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
+        <Match you={pick} cpu={cpu} level={twoP ? null : level} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
       ) : (
         <main className="menu">
           <h1 className="title">Final Bell</h1>
           <p className="subtitle">Dice Wrestling</p>
-          <h2>Choose your wrestler</h2>
+          <div className="versus" role="group" aria-label="Players">
+            Players
+            <div className="segmented">
+              <button type="button" className={`seg ${!twoP ? 'seg-on' : ''}`} aria-pressed={!twoP} onClick={() => setTwoP(false)}>
+                1 vs computer
+              </button>
+              <button type="button" className={`seg ${twoP ? 'seg-on' : ''}`} aria-pressed={twoP} onClick={() => setTwoP(true)}>
+                2 on this device
+              </button>
+            </div>
+          </div>
+          <h2>{twoP ? 'Player 1: choose your wrestler' : 'Choose your wrestler'}</h2>
           <div className="roster">
             {WRESTLERS.map((w) => (
               <button
@@ -84,7 +96,7 @@ export function App() {
             ))}
           </div>
           <label className="versus">
-            Opponent
+            {twoP ? 'Player 2' : 'Opponent'}
             <select value={others.some((w) => w.id === oppId) ? oppId : 'random'} onChange={(e) => setOppId(e.target.value)}>
               <option value="random">Random</option>
               {others.map((w) => (
@@ -94,6 +106,7 @@ export function App() {
               ))}
             </select>
           </label>
+          {!twoP && (
           <div className="versus" role="group" aria-label="Difficulty">
             Difficulty
             <div className="segmented">
@@ -104,7 +117,11 @@ export function App() {
               ))}
             </div>
           </div>
-          <p className="versus-note">{LEVEL_INFO.find((l) => l.id === level)!.note} A coin flip decides who goes first.</p>
+          )}
+          <p className="versus-note">
+            {twoP ? 'Take turns on one device. The game tells you when to pass it.' : LEVEL_INFO.find((l) => l.id === level)!.note} A coin flip decides who
+            goes first.
+          </p>
           <div className="menu-actions">
             <button type="button" className="btn btn-primary btn-big" onClick={start}>
               Start match

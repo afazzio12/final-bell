@@ -992,3 +992,20 @@ button.die {
   margin-right: auto;
   white-space: nowrap;
 }
+.handoff {
+  text-align: center;
+  max-width: 360px;
+}
+.handoff-who {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+  font-weight: 700;
+}
+.handoff-last {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.handoff .btn {
+  margin-top: 12px;
+}

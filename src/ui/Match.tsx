@@ -38,7 +38,8 @@ function toggled(set: Set<number>, i: number): Set<number> {
 interface MatchProps {
   you: Wrestler;
   cpu: Wrestler;
-  level: Level;
+  /** the computer's level, or null for two players sharing the device */
+  level: Level | null;
   onQuit: () => void;
   onRules: () => void;
 }
@@ -52,18 +53,35 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
   const [picking, setPicking] = useState<number | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
+  const twoP = level === null;
+  /** two players: who has confirmed they are holding the device */
+  const [holder, setHolder] = useState<number | null>(null);
+
   const act = (a: Action) => setGame((g) => apply(g, a));
 
-  const yourMove =
-    game.phase !== 'over' &&
-    ((game.active === YOU && game.phase !== 'defend') || (game.active === CPU && game.phase === 'defend'));
-  const cpuMove = game.phase !== 'over' && !yourMove;
+  /** the player who has to decide something right now: the defender while an attack is pending */
+  const deciding = game.phase === 'defend' ? 1 - game.active : game.active;
+  /** the player at the controls: always you against the computer, whoever is deciding with two players */
+  const seat = (twoP ? deciding : YOU) as 0 | 1;
+  const other = (1 - seat) as 0 | 1;
+  const cpuMove = !twoP && game.phase !== 'over' && deciding === CPU;
+  const names = twoP ? ['Player 1', 'Player 2'] : ['You', 'Computer'];
+
+  // Two players: a defender with nothing to choose blocks straight away, so the device is not passed for nothing.
+  const defender = game.players[1 - game.active];
+  const autoBlock = twoP && game.phase === 'defend' && defender.ladder.length === 0 && defender.hand.length === 0;
+  useEffect(() => {
+    if (!autoBlock) return;
+    const t = setTimeout(() => setGame((g) => (g.phase === 'defend' ? apply(g, { type: 'block', pull: 0 }) : g)), 1200);
+    return () => clearTimeout(t);
+  }, [autoBlock, game.turn]);
+  const handOff = twoP && game.phase !== 'over' && !autoBlock && holder !== deciding;
 
   // The computer takes one step at a time so each move can be followed.
   useEffect(() => {
     if (!cpuMove) return;
     const delay = game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
-    const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g, level))), delay);
+    const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g, level ?? 'normal'))), delay);
     return () => clearTimeout(t);
   }, [game, cpuMove, level]);
 
@@ -79,18 +97,22 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [game.log.length]);
 
-  const me = game.players[YOU];
-  const opp = game.players[CPU];
-  const myTurn = game.active === YOU;
+  const me = game.players[autoBlock ? game.active : seat];
+  const opp = game.players[autoBlock ? 1 - game.active : other];
+  const myIdx = (autoBlock ? game.active : seat) as 0 | 1;
+  const oppIdx = (1 - myIdx) as 0 | 1;
+  const myTurn = game.active === myIdx && !handOff;
   const spending = myTurn && game.phase === 'spend';
-  const defending = game.active === CPU && game.phase === 'defend';
+  const defending = game.active !== myIdx && game.phase === 'defend' && !handOff;
 
   const strikeReady = spending && me.wrestler.levels.some((_, i) => canStrike(game, i));
   const healReady = spending && canHeal(game);
 
   let status: string;
   if (game.phase === 'over') {
-    status = game.winner === YOU ? 'You win by knockout!' : `${opp.wrestler.name} wins by knockout.`;
+    status = !twoP && game.winner === YOU ? 'You win by knockout!' : `${game.players[game.winner!].wrestler.name}${twoP ? ` (${names[game.winner!]})` : ''} wins by knockout${twoP ? '!' : '.'}`;
+  } else if (handOff) {
+    status = `Pass the device to ${names[deciding]}.`;
   } else if (picking !== null) {
     status = `${me.hand[picking]?.card.name}: tap one of your unspent dice.`;
   } else if (defending) {
@@ -124,7 +146,7 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
     <div className="match">
       <header className="topbar">
         <h1>Final Bell</h1>
-        <span className="level-tag">{level[0].toUpperCase() + level.slice(1)} opponent</span>
+        <span className="level-tag">{level ? `${level[0].toUpperCase() + level.slice(1)} opponent` : 'Two players'}</span>
         <div className="topbar-actions">
           <button type="button" className="btn btn-ghost" onClick={onRules}>
             Rules
@@ -137,7 +159,7 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
 
       <div className="board">
         <div className="mats">
-          <Panel game={game} idx={CPU} you={false} />
+          <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} />
 
           <section className="market" aria-label="Move market">
             <div className="market-head">
@@ -188,8 +210,9 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
 
           <Panel
             game={game}
-            idx={YOU}
-            you
+            idx={myIdx}
+            you={!handOff && !autoBlock}
+            label={names[myIdx]}
             onPlace={(die) => act({ type: 'place', die })}
             onStrike={(level) => act({ type: 'strike', level })}
             onHeal={() => act({ type: 'heal' })}
@@ -223,6 +246,30 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
         </aside>
       </div>
 
+      {handOff && (
+        <div className="modal-back">
+          <div className="modal handoff" role="dialog" aria-modal="true" aria-label="Pass the device">
+            <p className="handoff-who">{names[deciding]}</p>
+            <h2>{game.players[deciding].wrestler.name}</h2>
+            {game.phase === 'defend' ? (
+              <p>
+                {game.players[game.active].wrestler.name} attacks you for <strong>{game.pending!.damage}</strong>. Choose how to block.
+              </p>
+            ) : (
+              <p>It is your turn.</p>
+            )}
+            {game.lastBlock && game.phase !== 'defend' && (
+              <p className="handoff-last">
+                Last attack: {game.players[game.lastBlock.defender].wrestler.name} blocked {game.lastBlock.blocked} and took {game.lastBlock.taken}.
+              </p>
+            )}
+            <button type="button" className="btn btn-primary btn-big" onClick={() => setHolder(deciding)}>
+              I have the device
+            </button>
+          </div>
+        </div>
+      )}
+
       <footer className="actionbar">
         <p className={`status ${game.phase === 'over' ? 'status-end' : ''}`} role="status">
           {status}
@@ -230,11 +277,14 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
         <div className="actions">
           {game.phase === 'over' && (
             <>
-              <button type="button" className="btn btn-primary" onClick={() => setGame(freshGame(you, cpu))}>
+              <button type="button" className="btn btn-primary" onClick={() => {
+                setHolder(null);
+                setGame(freshGame(you, cpu));
+              }}>
                 Rematch
               </button>
               <button type="button" className="btn" onClick={onQuit}>
-                Change wrestler
+                {twoP ? 'Change wrestlers' : 'Change wrestler'}
               </button>
             </>
           )}

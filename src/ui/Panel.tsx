@@ -13,6 +13,8 @@ interface PanelProps {
   game: GameState;
   idx: 0 | 1;
   you: boolean;
+  /** who controls this wrestler, shown next to the name */
+  label: string;
   onPlace?: (dieId: number) => void;
   onStrike?: (level: number) => void;
   onHeal?: () => void;
@@ -25,7 +27,7 @@ interface PanelProps {
   defence?: DefenceChoice;
 }
 
-export function Panel({ game, idx, you, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence }: PanelProps) {
+export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence }: PanelProps) {
   const p = game.players[idx];
   const w = p.wrestler;
   const active = game.active === idx && game.phase !== 'over';
@@ -41,7 +43,7 @@ export function Panel({ game, idx, you, onPlace, onStrike, onHeal, onUse, onDisc
     <section
       className={`panel ${active ? 'panel-active' : ''}`}
       style={{ ['--w-color' as string]: w.color, ['--w-accent' as string]: w.accent }}
-      aria-label={`${w.name}${you ? ' (you)' : ' (computer)'}`}
+      aria-label={`${w.name} (${label})`}
     >
       <header className="panel-head">
         <div className="avatar" aria-hidden>
@@ -52,7 +54,7 @@ export function Panel({ game, idx, you, onPlace, onStrike, onHeal, onUse, onDisc
         </div>
         <div className="panel-id">
           <div className="panel-name">
-            {w.name} <span className="tag">{you ? 'You' : 'Computer'}</span>
+            {w.name} <span className="tag">{label}</span>
           </div>
           <div className="panel-style">{w.style}</div>
         </div>

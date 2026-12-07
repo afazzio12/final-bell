@@ -17,8 +17,8 @@ The original plan below is kept for reference. Where things stand now:
 | Balance simulator (`npm run sim`, with a `tune` option) | Done |
 | Version control | Done (local git) |
 | Easy and hard AI, difficulty picker on the menu | Done |
-| Two players on one device | Next |
-| Saving, match history, installable app (PWA), hosting for phones | To do |
+| Two players on one device (pass and play with a hand-off screen) | Done |
+| Saving, match history, installable app (PWA), hosting for phones | Next |
 | Wrestler creator | To do |
 | Tutorial and tighter phone layout | To do |
 | Phase 3 polish | Not started |
