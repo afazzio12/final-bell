@@ -1,14 +1,22 @@
 import { useState } from 'react';
+import type { Level } from '../engine/ai';
 import type { Wrestler } from '../engine/types';
 import { WRESTLERS } from '../engine/wrestlers';
 import { Icon, SYMBOL_NAME } from './Dice';
 import { Match } from './Match';
+
+const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
+  { id: 'easy', label: 'Easy', note: 'Easy: attacks early and often, and ignores your Guards.' },
+  { id: 'normal', label: 'Normal', note: 'Normal: builds up before striking and plays around your Guards.' },
+  { id: 'hard', label: 'Hard', note: 'Hard: weighs up every option each turn, including when to reroll.' },
+];
 
 export function App() {
   const [pick, setPick] = useState<Wrestler>(WRESTLERS[0]);
   const [oppId, setOppId] = useState('random');
   /** the opponent for the match in progress, or null on the menu */
   const [cpu, setCpu] = useState<Wrestler | null>(null);
+  const [level, setLevel] = useState<Level>('normal');
   const [rules, setRules] = useState(false);
   const others = WRESTLERS.filter((w) => w.id !== pick.id);
   const start = () => setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
@@ -16,7 +24,7 @@ export function App() {
   return (
     <>
       {cpu ? (
-        <Match you={pick} cpu={cpu} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
+        <Match you={pick} cpu={cpu} level={level} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
       ) : (
         <main className="menu">
           <h1 className="title">Final Bell</h1>
@@ -86,7 +94,17 @@ export function App() {
               ))}
             </select>
           </label>
-          <p className="versus-note">A coin flip decides who goes first.</p>
+          <div className="versus" role="group" aria-label="Difficulty">
+            Difficulty
+            <div className="segmented">
+              {LEVEL_INFO.map((l) => (
+                <button key={l.id} type="button" className={`seg ${level === l.id ? 'seg-on' : ''}`} aria-pressed={level === l.id} onClick={() => setLevel(l.id)}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="versus-note">{LEVEL_INFO.find((l) => l.id === level)!.note} A coin flip decides who goes first.</p>
           <div className="menu-actions">
             <button type="button" className="btn btn-primary btn-big" onClick={start}>
               Start match
@@ -120,9 +138,9 @@ function Rules({ onClose }: { onClose: () => void }) {
               <span>
                 <strong>{SYMBOL_NAME[g]}</strong>
                 {g === 'guard' && ': two faces on every die. Each one left unspent blocks 1 damage.'}
-                {g === 'heat' && ': spend one to cash in your ladder.'}
-                {g === 'wild' && ': Power die only. Counts as any symbol.'}
-                {(g === 'strike' || g === 'grapple' || g === 'aerial') && ': fills a matching ladder rung.'}
+                {g === 'heat' && ': climbs or strikes wherever a mat space shows it, usually the top level.'}
+                {g === 'wild' && ': Super die only. Counts as any symbol.'}
+                {(g === 'strike' || g === 'grapple' || g === 'aerial') && ': climbs or strikes on a matching mat space.'}
               </span>
             </li>
           ))}

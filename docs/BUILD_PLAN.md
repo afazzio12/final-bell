@@ -16,8 +16,8 @@ The original plan below is kept for reference. Where things stand now:
 | Full roster of 8 wrestlers with traits and signatures | Done |
 | Balance simulator (`npm run sim`, with a `tune` option) | Done |
 | Version control | Done (local git) |
-| Easy and hard AI | Next |
-| Two players on one device | To do |
+| Easy and hard AI, difficulty picker on the menu | Done |
+| Two players on one device | Next |
 | Saving, match history, installable app (PWA), hosting for phones | To do |
 | Wrestler creator | To do |
 | Tutorial and tighter phone layout | To do |
@@ -88,9 +88,10 @@ Not used: a game engine such as Phaser (overkill for cards and dice), a backend 
 2. **Full roster**: all 8 starter wrestlers with traits and signatures
 3. **Modes**: solo vs computer (easy, normal, hard) and two-player pass and play with a hand-off screen
 4. **AI levels**
-   - Easy: legal moves with basic sense, never rerolls, makes occasional mistakes on purpose
+   - Easy (built): climbs when it can, but strikes from level 2 as soon as it can go no higher, ignores the Guards you are showing, never pays Health to reroll, never gives up mat dice to block
    - Normal: rule-of-thumb player from the demo, extended for cards
-   - Hard: tries each legal option in a few hundred simulated playouts and picks the best. Possible only because the engine is separate and fast
+   - Hard (built): tries every line of play for its turn and keeps the one that leaves the best position (Health, mat progress, Guards left to block with, moves held). Weighs up a reroll by trying six sample rolls. It does not peek at dice that have not been rolled. Slowest decision measured: about half a second on this Mac
+   - Measured with `npm run sim -- 8 levels`: Normal beats Easy 69% (1,680 matches), Hard beats Normal 67% (448), Hard beats Easy 80% (224)
 5. **Wrestler creator**: name, simple avatar (body shape, colours, gear, hair from SVG parts), Health, ladder order, tier values, trait, 3 signatures from templates, all inside a points budget
 6. **Saving**: custom wrestlers, settings, match history, resume an interrupted match. Export and import as a file for backup
 7. **PWA**: installable, offline, app icon

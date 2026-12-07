@@ -1,6 +1,6 @@
 # Final Bell: Dice Wrestling (working title)
 
-Rules draft v0.4. Everything below is implemented: eight wrestlers with traits, move cards, and a computer opponent.
+Rules draft v0.4. Everything below is implemented: eight wrestlers with traits, move cards, and a computer opponent at three levels (easy, normal, hard).
 
 All numbers marked **(tune)** are starting values to be adjusted by simulation in Phase 2.
 

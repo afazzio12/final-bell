@@ -367,6 +367,28 @@ describe('full matches', () => {
     }
   });
 
+  it('easy and hard opponents play legal matches to a finish', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = newGame(WRESTLERS[seed % 8], WRESTLERS[(seed + 3) % 8], seed * 101, (seed % 2) as 0 | 1);
+      let steps = 0;
+      while (s.phase !== 'over') {
+        const who = s.phase === 'defend' ? 1 - s.active : s.active;
+        s = apply({ ...s, log: [] }, chooseAction(s, who === 0 ? 'hard' : 'easy'));
+        expect(++steps).toBeLessThan(5000);
+      }
+      expect(s.winner).not.toBeNull();
+    }
+  }, 60000);
+
+  it('the hard opponent does not change the game it is thinking about', () => {
+    let s = apply(newGame(havel, brannigan, 11, 0), { type: 'roll' });
+    const before = JSON.stringify(s);
+    chooseAction(s, 'hard');
+    expect(JSON.stringify(s)).toBe(before);
+    s = apply(s, chooseAction(s, 'hard'));
+    expect(s.players.length).toBe(2);
+  });
+
   it('is reproducible from a seed', () => {
     const run = () => {
       let s = newGame(havel, brannigan, 42, 0);

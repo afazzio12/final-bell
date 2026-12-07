@@ -960,3 +960,35 @@ button.die {
     transition: none;
   }
 }
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.seg {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 10px 18px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.seg + .seg {
+  border-left: 1px solid var(--line);
+}
+.seg-on {
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+.level-tag {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-left: 10px;
+  margin-right: auto;
+  white-space: nowrap;
+}

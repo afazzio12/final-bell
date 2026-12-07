@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { chooseAction } from '../engine/ai';
+import { chooseAction, type Level } from '../engine/ai';
 import { isBlockCard, needsDie } from '../engine/cards';
 import {
   apply,
@@ -38,11 +38,12 @@ function toggled(set: Set<number>, i: number): Set<number> {
 interface MatchProps {
   you: Wrestler;
   cpu: Wrestler;
+  level: Level;
   onQuit: () => void;
   onRules: () => void;
 }
 
-export function Match({ you, cpu, onQuit, onRules }: MatchProps) {
+export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
   const [game, setGame] = useState<GameState>(() => freshGame(you, cpu));
   const [pull, setPull] = useState(0);
   const [useSel, setUseSel] = useState<Set<number>>(new Set());
@@ -62,9 +63,9 @@ export function Match({ you, cpu, onQuit, onRules }: MatchProps) {
   useEffect(() => {
     if (!cpuMove) return;
     const delay = game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
-    const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g))), delay);
+    const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g, level))), delay);
     return () => clearTimeout(t);
-  }, [game, cpuMove]);
+  }, [game, cpuMove, level]);
 
   useEffect(() => {
     setPull(0);
@@ -123,6 +124,7 @@ export function Match({ you, cpu, onQuit, onRules }: MatchProps) {
     <div className="match">
       <header className="topbar">
         <h1>Final Bell</h1>
+        <span className="level-tag">{level[0].toUpperCase() + level.slice(1)} opponent</span>
         <div className="topbar-actions">
           <button type="button" className="btn btn-ghost" onClick={onRules}>
             Rules
