@@ -1,4 +1,5 @@
 import { isBlockCard } from '../engine/cards';
+import { initials } from './initials';
 import { canHeal, canPlace, canStrike, canUse, guardsShowing, poolDice } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { CalloutView } from './Callout';
@@ -54,10 +55,7 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
       {callout && <CalloutView key={callout.key} c={callout.c} tilt={idx === 0 ? -6 : 5} />}
       <header className="panel-head">
         <div className="avatar" aria-hidden>
-          {w.name
-            .split(' ')
-            .map((x) => x[0])
-            .join('')}
+          {initials(w.name)}
         </div>
         <div className="panel-id">
           <div className="panel-name">

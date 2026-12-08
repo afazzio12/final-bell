@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { initials } from './initials';
 import type { Level } from '../engine/ai';
 import type { Wrestler } from '../engine/types';
 import { WRESTLERS } from '../engine/wrestlers';
@@ -147,10 +148,7 @@ export function App() {
               >
                 <div className="card-head">
                   <div className="avatar" aria-hidden>
-                    {w.name
-                      .split(' ')
-                      .map((x) => x[0])
-                      .join('')}
+                    {initials(w.name)}
                   </div>
                   <div>
                     <div className="panel-name">{w.name}</div>
