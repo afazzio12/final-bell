@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAction } from './ai';
 import { apply, canBuy, canDig, canHeal, canPlace, canStrike, canUse, costFor, guardValue, matches, newGame, payment, POWER_ID } from './game';
-import type { CardDef, Face, GameState } from './types';
+import type { CardDef, Face, GameState, Wrestler } from './types';
 import { WRESTLERS } from './wrestlers';
 
-const [havel, brannigan] = WRESTLERS;
+const get = (id: string) => WRESTLERS.find((w) => w.id === id)!;
+
+/** the same wrestler with no trait, so engine tests are not affected by trait rules */
+function plain(w: Wrestler): Wrestler {
+  const n = { ...w };
+  delete n.trait;
+  return n;
+}
+
+// hero (player 0) is Hangman and foe (player 1) is Moxley, both without traits
+const hero = plain(get('hangman'));
+const foe = plain(get('moxley'));
+const N = WRESTLERS.length;
 
 /** start a game in the spend phase with player 0's dice set to known faces */
 function setup(faces: Face[]): GameState {
-  const s = apply(newGame(havel, brannigan, 1, 0), { type: 'roll' });
+  const s = apply(newGame(hero, foe, 1, 0), { type: 'roll' });
   faces.forEach((f, i) => (s.players[0].dice[i].face = f));
   return s;
 }
@@ -45,7 +57,7 @@ describe('dice faces', () => {
 });
 
 describe('climbing the mat', () => {
-  // Havel climbs with: strike, grapple, aerial, guard, strike
+  // hero climbs with: strike, grapple, aerial, strike, strike
   it('only accepts the next level symbol, bottom to top', () => {
     let s = setup(['grapple', 'strike', 'aerial', 'guard', 'heat', 'heat']);
     expect(canPlace(s, 0)).toBe(false);
@@ -57,24 +69,24 @@ describe('climbing the mat', () => {
   });
 
   it('has no limit on dice placed per turn', () => {
-    let s = setup(['strike', 'grapple', 'aerial', 'guard', 'heat', 'heat']);
+    let s = setup(['strike', 'grapple', 'aerial', 'strike', 'heat', 'heat']);
     for (const die of [0, 1, 2, 3]) s = apply(s, { type: 'place', die });
     expect(s.players[0].ladder.length).toBe(4);
     expect(s.players[0].dice[POWER_ID].loc).toBe('pool');
   });
 
   it('unlocks the Super die at level 4', () => {
-    let s = setup(['strike', 'grapple', 'aerial', 'guard', 'heat', 'heat']);
+    let s = setup(['strike', 'grapple', 'aerial', 'strike', 'heat', 'heat']);
     for (const die of [0, 1, 2]) s = apply(s, { type: 'place', die });
     expect(s.players[0].dice[POWER_ID].loc).toBe('aside');
-    s = nextTurn(s, ['guard', 'guard', 'guard', 'guard', 'guard', 'guard']);
+    s = nextTurn(s, ['strike', 'strike', 'strike', 'strike', 'strike', 'strike']);
     s = apply(s, { type: 'place', die: 3 });
     expect(s.players[0].dice[POWER_ID].loc).toBe('pool');
   });
 });
 
 describe('striking from the mat', () => {
-  // Havel strikes with: guard (1), strike (2), grapple (4), aerial (6), heat (9)
+  // hero strikes with: guard (1), strike (2), aerial (4), grapple (7), heat (10)
   it('needs a reached level and that level strike symbol', () => {
     let s = setup(['strike', 'grapple', 'aerial', 'aerial', 'aerial', 'aerial']);
     expect(canStrike(s, 0)).toBe(false); // nothing climbed yet
@@ -93,25 +105,25 @@ describe('striking from the mat', () => {
     s = apply(s, { type: 'place', die: 1 });
     s = apply(s, { type: 'strike', level: 1 });
     expect(s.phase).toBe('defend');
-    expect(s.pending?.damage).toBe(havel.levels[1].damage);
+    expect(s.pending?.damage).toBe(hero.levels[1].damage);
     expect(s.players[0].ladder).toEqual([]);
     const before = s.players[1].health;
     s = apply(s, { type: 'block', pull: 0 });
     expect(s.phase).toBe('spend');
-    expect(s.lastBlock!.blocked + s.lastBlock!.taken).toBe(havel.levels[1].damage);
+    expect(s.lastBlock!.blocked + s.lastBlock!.taken).toBe(hero.levels[1].damage);
     expect(s.players[1].health).toBe(before - s.lastBlock!.taken);
   });
 
   it('recovering needs level 3 and never exceeds starting Health', () => {
     let s = setup(['strike', 'grapple', 'aerial', 'heat', 'aerial', 'aerial']);
-    s.players[0].health = havel.maxHealth - 1;
+    s.players[0].health = hero.maxHealth - 1;
     s = apply(s, { type: 'place', die: 0 });
     s = apply(s, { type: 'place', die: 1 });
     expect(canHeal(s)).toBe(false);
     s = apply(s, { type: 'place', die: 2 });
     expect(canHeal(s)).toBe(true);
     s = apply(s, { type: 'heal' });
-    expect(s.players[0].health).toBe(havel.maxHealth);
+    expect(s.players[0].health).toBe(hero.maxHealth);
     expect(s.players[0].ladder).toEqual([]);
   });
 });
@@ -142,7 +154,7 @@ describe('Dig Deep', () => {
 
 describe('moves', () => {
   it('deals a 20-card deck with 3 on offer', () => {
-    const s = newGame(havel, brannigan, 5, 0);
+    const s = newGame(hero, foe, 5, 0);
     expect(s.market.filter(Boolean).length).toBe(3);
     expect(s.deck.length + 3).toBe(20);
     expect(new Set([...s.deck, ...s.market].map((c) => c!.uid)).size).toBe(20);
@@ -186,7 +198,7 @@ describe('moves', () => {
 
   it('owners pay one die for their signature, others pay both', () => {
     const s = setup(['grapple', 'heat', 'heat', 'heat', 'heat', 'heat']);
-    const sig = card({ cost: ['grapple', 'strike'], owner: 'havel' });
+    const sig = card({ cost: ['grapple', 'strike'], owner: hero.id });
     expect(costFor(s.players[0], sig)).toEqual(['grapple']);
     expect(costFor(s.players[1], sig)).toEqual(['grapple', 'strike']);
     expect(payment(s.players[0], costFor(s.players[0], sig))).toEqual([0]);
@@ -213,7 +225,7 @@ describe('moves', () => {
     s = apply(s, { type: 'place', die: 0 });
     s = apply(s, { type: 'place', die: 1 });
     s = apply(s, { type: 'strike', level: 1 });
-    expect(s.pending?.damage).toBe(havel.levels[1].damage + 2);
+    expect(s.pending?.damage).toBe(hero.levels[1].damage + 2);
   });
 
   it('block moves add Guards and counters hurt the attacker', () => {
@@ -238,17 +250,17 @@ describe('defence', () => {
     (['guard', 'guard', 'guard', 'heat', 'heat', 'heat'] as Face[]).forEach((f, i) => (def.dice[i].face = f));
     def.dice[2].used = true; // a spent Guard
     for (const die of [0, 1, 2]) s = apply(s, { type: 'place', die });
-    s = apply(s, { type: 'strike', level: 2 }); // Havel level 3: Grapple, 4 damage
+    s = apply(s, { type: 'strike', level: 2 }); // hero level 3: Aerial, 4 damage
     const facesBefore = s.players[1].dice.map((d) => d.face);
     const before = s.players[1].health;
     s = apply(s, { type: 'block', pull: 0 });
-    expect(s.lastBlock).toMatchObject({ damage: 4, blocked: 2, taken: 2 });
-    expect(s.players[1].health).toBe(before - 2);
+    expect(s.lastBlock).toMatchObject({ damage: hero.levels[2].damage, blocked: 2, taken: hero.levels[2].damage - 2 });
+    expect(s.players[1].health).toBe(before - (hero.levels[2].damage - 2));
     expect(s.players[1].dice.map((d) => d.face)).toEqual(facesBefore);
   });
 
   it('the player going second starts with rolled dice to block with', () => {
-    const s = newGame(havel, brannigan, 9, 0);
+    const s = newGame(hero, foe, 9, 0);
     expect(s.players[1].rolled).toBe(true);
     expect(s.players[0].rolled).toBe(false);
   });
@@ -283,13 +295,10 @@ describe('defence', () => {
 });
 
 describe('traits', () => {
-  const get = (id: string) => WRESTLERS.find((w) => w.id === id)!;
-
   /** attacker climbs two levels and strikes from level 2 against a defender showing only Guards */
-  function strikeAt(attackerId: string, defenderId: string) {
-    const atk = get(attackerId);
-    let s = apply(newGame(atk, get(defenderId), 3, 0), { type: 'roll' });
-    const faces: Face[] = [atk.levels[0].climb, atk.levels[1].climb, atk.levels[1].strike, 'heat', 'heat', 'heat'];
+  function strikeAt(attacker: Wrestler, defender: Wrestler) {
+    let s = apply(newGame(attacker, defender, 3, 0), { type: 'roll' });
+    const faces: Face[] = [attacker.levels[0].climb, attacker.levels[1].climb, attacker.levels[1].strike, 'heat', 'heat', 'heat'];
     faces.forEach((f, i) => (s.players[0].dice[i].face = f));
     s.players[1].dice.forEach((d) => {
       if (!d.power) d.face = 'guard';
@@ -300,17 +309,17 @@ describe('traits', () => {
   }
 
   it('chip: a fully blocked mat strike still deals 1', () => {
-    const s = apply(strikeAt('calloway', 'havel'), { type: 'block', pull: 0 });
+    const s = apply(strikeAt(get('moxley'), hero), { type: 'block', pull: 0 });
     expect(s.lastBlock!.taken).toBe(1);
   });
 
   it('pierce: mat strikes ignore one Guard', () => {
-    expect(strikeAt('arakaki', 'havel').pending!.weaken).toBe(1);
+    expect(strikeAt(get('swerve'), hero).pending!.weaken).toBe(1);
   });
 
   it('strip: a mat strike knocks the top die off the defender mat', () => {
-    const atk = get('vidal');
-    let s = apply(newGame(atk, havel, 3, 0), { type: 'roll' });
+    const atk = get('joe');
+    let s = apply(newGame(atk, hero, 3, 0), { type: 'roll' });
     const faces: Face[] = [atk.levels[0].climb, atk.levels[1].climb, atk.levels[1].strike, 'heat', 'heat', 'heat'];
     faces.forEach((f, i) => (s.players[0].dice[i].face = f));
     const def = s.players[1];
@@ -326,7 +335,7 @@ describe('traits', () => {
   });
 
   it('counter: a clean block costs the attacker 1 Health', () => {
-    let s = strikeAt('havel', 'nair');
+    let s = strikeAt(foe, get('mjf'));
     const before = s.players[0].health;
     s = apply(s, { type: 'block', pull: 0 });
     expect(s.lastBlock!.taken).toBe(0);
@@ -334,9 +343,9 @@ describe('traits', () => {
   });
 
   it('freeDig and earlySuper are set up from the wrestler data', () => {
-    expect(newGame(get('sorensen'), havel, 1, 0).players[0].freeDigs).toBe(1);
-    expect(newGame(havel, get('sorensen'), 1, 0).players[1].freeDigs).toBe(2);
-    expect(get('okoro').powerRung).toBe(3);
+    expect(newGame(get('hangman'), foe, 1, 0).players[0].freeDigs).toBe(1);
+    expect(newGame(foe, get('hangman'), 1, 0).players[1].freeDigs).toBe(2);
+    expect(get('darby').powerRung).toBe(3);
   });
 
   it('every wrestler has 5 levels, 3 signatures and a climbable mat', () => {
@@ -352,8 +361,8 @@ describe('traits', () => {
 describe('full matches', () => {
   it('AI vs AI always finishes with a winner and never loses a die or a card', () => {
     for (let seed = 1; seed <= 64; seed++) {
-      const a = WRESTLERS[seed % 8];
-      const b = WRESTLERS[(seed * 3 + 1) % 8 === seed % 8 ? (seed + 1) % 8 : (seed * 3 + 1) % 8];
+      const a = WRESTLERS[seed % N];
+      const b = WRESTLERS[(seed * 3 + 1) % N === seed % N ? (seed + 1) % N : (seed * 3 + 1) % N];
       let s = newGame(a, b, seed, (seed % 2) as 0 | 1);
       let steps = 0;
       while (s.phase !== 'over') {
@@ -369,7 +378,7 @@ describe('full matches', () => {
 
   it('easy and hard opponents play legal matches to a finish', () => {
     for (let seed = 1; seed <= 6; seed++) {
-      let s = newGame(WRESTLERS[seed % 8], WRESTLERS[(seed + 3) % 8], seed * 101, (seed % 2) as 0 | 1);
+      let s = newGame(WRESTLERS[seed % N], WRESTLERS[(seed + 3) % N], seed * 101, (seed % 2) as 0 | 1);
       let steps = 0;
       while (s.phase !== 'over') {
         const who = s.phase === 'defend' ? 1 - s.active : s.active;
@@ -381,7 +390,7 @@ describe('full matches', () => {
   }, 60000);
 
   it('the hard opponent does not change the game it is thinking about', () => {
-    let s = apply(newGame(havel, brannigan, 11, 0), { type: 'roll' });
+    let s = apply(newGame(hero, foe, 11, 0), { type: 'roll' });
     const before = JSON.stringify(s);
     chooseAction(s, 'hard');
     expect(JSON.stringify(s)).toBe(before);
@@ -391,7 +400,7 @@ describe('full matches', () => {
 
   it('is reproducible from a seed', () => {
     const run = () => {
-      let s = newGame(havel, brannigan, 42, 0);
+      let s = newGame(hero, foe, 42, 0);
       while (s.phase !== 'over') s = apply(s, chooseAction(s));
       return s.log.map((l) => l.text).join('|');
     };
