@@ -1276,3 +1276,50 @@ span.sym-opt {
 .creator-health .creator-note {
   margin: 0;
 }
+
+/* ---------- rerolls ---------- */
+.reroll-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--wild);
+  color: #1a1030;
+  font-weight: 700;
+  font-size: 0.85rem;
+  animation: reroll-pop 0.25s ease-out;
+}
+.reroll-note .icon {
+  width: 14px;
+  height: 14px;
+}
+.tray-reroll .die:not(.die-dim):not(.die-locked) {
+  animation: reroll-tumble 0.7s ease-out;
+  box-shadow: 0 0 0 2px var(--wild);
+}
+.health-paid strong {
+  animation: reroll-paid 1.6s ease-out;
+}
+@keyframes reroll-pop {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes reroll-tumble {
+  0% { transform: rotate(0) scale(1); opacity: 0.2; }
+  40% { transform: rotate(200deg) scale(0.8); opacity: 0.6; }
+  100% { transform: rotate(360deg) scale(1); opacity: 1; }
+}
+@keyframes reroll-paid {
+  0%, 60% { color: var(--bad); }
+  100% { color: inherit; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reroll-note,
+  .tray-reroll .die,
+  .health-paid strong {
+    animation: none;
+  }
+}

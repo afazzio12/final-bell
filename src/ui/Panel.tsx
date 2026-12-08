@@ -23,11 +23,13 @@ interface PanelProps {
   /** set while choosing a die for a move */
   picking?: boolean;
   onPickDie?: (dieId: number) => void;
+  /** a reroll this player has just made */
+  reroll?: { text: string; paid: boolean; key: number };
   /** set while this player is choosing how to defend */
   defence?: DefenceChoice;
 }
 
-export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence }: PanelProps) {
+export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence, reroll }: PanelProps) {
   const p = game.players[idx];
   const w = p.wrestler;
   const active = game.active === idx && game.phase !== 'over';
@@ -58,7 +60,7 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
           </div>
           <div className="panel-style">{w.style}</div>
         </div>
-        <div className="health-num" aria-label={`Health ${p.health} of ${w.maxHealth}`}>
+        <div key={reroll?.paid ? reroll.key : 'hp'} className={`health-num ${reroll?.paid ? 'health-paid' : ''}`} aria-label={`Health ${p.health} of ${w.maxHealth}`}>
           <strong>{p.health}</strong>
           <span>/{w.maxHealth}</span>
         </div>
@@ -139,7 +141,12 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
             {p.boost > 0 && <span className="chip chip-hot">Next attack +{p.boost}</span>}
             {p.weaken > 0 && <span className="chip chip-hot">Ignores {p.weaken} Guards</span>}
           </div>
-          <div className="tray" aria-label="Free dice">
+          {reroll && (
+            <div key={`note-${reroll.key}`} className="reroll-note" role="status">
+              <Icon glyph="wild" /> {reroll.text}
+            </div>
+          )}
+          <div key={reroll ? `tray-${reroll.key}` : 'tray'} className={`tray ${reroll ? 'tray-reroll' : ''}`} aria-label="Free dice">
             {pool.length === 0 && <span className="tray-empty">No free dice</span>}
             {pool.map((d) => {
               if (hideFaces) return <div key={d.id} className={`die die-blank ${d.power ? 'die-power' : ''}`} aria-label="Unrolled die" />;

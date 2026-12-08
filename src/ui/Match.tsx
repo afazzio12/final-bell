@@ -60,7 +60,25 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   /** two players: who has confirmed they are holding the device */
   const [holder, setHolder] = useState<number | null>(null);
 
-  const act = (a: Action) => setGame((g) => apply(g, a));
+  /** a reroll that has just happened, shown on that wrestler's panel for a moment */
+  const [reroll, setReroll] = useState<{ who: number; text: string; paid: boolean; key: number } | null>(null);
+  useEffect(() => {
+    if (!reroll) return;
+    const t = setTimeout(() => setReroll(null), 2200);
+    return () => clearTimeout(t);
+  }, [reroll]);
+
+  const act = (a: Action) => {
+    // Rerolls change the dice in place, which is easy to miss: call them out.
+    const p = game.players[game.active];
+    if (a.type === 'dig') {
+      const c = digCost(game);
+      setReroll({ who: game.active, text: c === 0 ? 'Dig Deep (free): rerolling' : `Dig Deep: −${c} Health, rerolling`, paid: c > 0, key: Date.now() });
+    } else if (a.type === 'use' && p.hand[a.hand]?.card.effects.some((e) => e.kind === 'reroll')) {
+      setReroll({ who: game.active, text: `${p.hand[a.hand].card.name}: rerolling`, paid: false, key: Date.now() });
+    }
+    setGame((g) => apply(g, a));
+  };
 
   /** the player who has to decide something right now: the defender while an attack is pending */
   const deciding = game.phase === 'defend' ? 1 - game.active : game.active;
@@ -83,9 +101,11 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   // The computer takes one step at a time so each move can be followed.
   useEffect(() => {
     if (!cpuMove) return;
-    const delay = game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
-    const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g, level ?? 'normal'))), delay);
+    // after a reroll, hold a little longer so the new dice can be read
+    const delay = reroll ? 1900 : game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
+    const t = setTimeout(() => act(chooseAction(game, level ?? 'normal')), delay);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, cpuMove, level]);
 
   // Keep the match so it can be picked up after closing the app. A finished match goes into the history instead.
@@ -181,7 +201,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
 
       <div className="board">
         <div className="mats">
-          <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} />
+          <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} reroll={reroll?.who === oppIdx ? reroll : undefined} />
 
           <section className="market" aria-label="Move market">
             <div className="market-head">
@@ -235,6 +255,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
             idx={myIdx}
             you={!handOff && !autoBlock}
             label={names[myIdx]}
+            reroll={reroll?.who === myIdx ? reroll : undefined}
             onPlace={(die) => act({ type: 'place', die })}
             onStrike={(level) => act({ type: 'strike', level })}
             onHeal={() => act({ type: 'heal' })}
