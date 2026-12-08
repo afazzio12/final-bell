@@ -345,7 +345,7 @@ describe('traits', () => {
       expect(w.signatures.length).toBe(3);
       expect(w.heal.level).toBeLessThanOrEqual(5);
     }
-    expect(new Set(WRESTLERS.map((w) => w.id)).size).toBe(8);
+    expect(new Set(WRESTLERS.map((w) => w.id)).size).toBe(WRESTLERS.length);
   });
 });
 
