@@ -11,6 +11,7 @@ import {
   canStrike,
   costFor,
   digCost,
+  guardsShowing,
   HAND_LIMIT,
   newGame,
   nextClimb,
@@ -193,6 +194,17 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
 
   const cost = spending ? digCost(game) : 0;
 
+  // Phones show one board at a time. The view follows whoever is acting, once any callout has been read.
+  const target = (game.phase === 'over' ? 1 - game.winner! : autoBlock ? game.active : deciding) as 0 | 1;
+  const busy = !!callouts && Object.values(callouts.c).some((c) => !c.stay);
+  const [view, setView] = useState<0 | 1>(target);
+  const followed = useRef(target);
+  useEffect(() => {
+    if (followed.current === target || busy) return;
+    followed.current = target;
+    setView(target);
+  }, [target, busy]);
+
   const useCard = (hand: number) => {
     if (needsDie(me.hand[hand].card)) setPicking(hand);
     else act({ type: 'use', hand });
@@ -213,8 +225,38 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
         </div>
       </header>
 
+      <div className="tabs" role="tablist" aria-label="Boards">
+        {([0, 1] as const).map((i) => {
+          const p = game.players[i];
+          const acting = game.phase !== 'over' && deciding === i;
+          return (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={view === i}
+              className={`tab ${view === i ? 'tab-on' : ''} ${acting ? 'tab-acting' : ''}`}
+              style={{ ['--w-color' as string]: p.wrestler.color }}
+              onClick={() => setView(i)}
+            >
+              <span className="tab-name">
+                {p.wrestler.name} <span className="tag">{names[i]}</span>
+              </span>
+              <span className="tab-stats">
+                <span className={`tab-hp ${p.health / p.wrestler.maxHealth <= 0.3 ? 'low' : ''}`}>
+                  <strong>{p.health}</strong>/{p.wrestler.maxHealth}
+                </span>
+                <span>Level {p.ladder.length}</span>
+                <span>Guards {p.rolled && !(game.phase === 'roll' && game.active === i) ? guardsShowing(p) : '–'}</span>
+                <span>Moves {p.hand.length}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="board">
-        <div className="mats">
+        <div className="mats" data-view={view === myIdx ? 'me' : 'opp'}>
           <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} reroll={reroll?.who === oppIdx ? reroll : undefined} callout={callouts?.c[oppIdx] ? { c: callouts.c[oppIdx]!, key: callouts.key } : undefined} />
 
           <section className="market" aria-label="Move market">

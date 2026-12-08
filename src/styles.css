@@ -947,6 +947,124 @@ button.die {
   }
 }
 
+/* ---------- phones: one board at a time, with a tab for each wrestler ---------- */
+.tabs {
+  display: none;
+}
+@media (max-width: 899px) {
+  .tabs {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 0 12px 8px;
+  }
+  .tab {
+    font: inherit;
+    color: var(--muted);
+    text-align: left;
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 6px 8px;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .tab-on {
+    border-color: var(--w-color);
+    color: var(--text, inherit);
+    box-shadow: inset 0 -3px 0 var(--w-color);
+  }
+  .tab-name {
+    font-weight: 800;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab-acting .tab-name::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--w-color);
+    margin-right: 5px;
+  }
+  .tab-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 0.72rem;
+  }
+  .tab-hp strong {
+    font-size: 0.95rem;
+  }
+  .tab-hp.low strong {
+    color: #ff8a80;
+  }
+  .mats[data-view='me'] > .panel:first-child,
+  .mats[data-view='opp'] > .panel:last-child,
+  .mats[data-view='opp'] > .market {
+    display: none;
+  }
+  .topbar {
+    padding: 4px 12px;
+  }
+  /* the tab already carries the name and Health */
+  .panel-head {
+    display: none;
+  }
+  .board {
+    grid-template-areas: 'cpu' 'you' 'market' 'log';
+    grid-template-rows: auto auto auto minmax(46px, 1fr);
+    align-content: stretch;
+    gap: 8px;
+  }
+  .mat {
+    --cell: 35px;
+    gap: 3px;
+  }
+  .market-head h2 {
+    font-size: 0.72rem;
+  }
+  .btn-small {
+    min-height: 30px;
+  }
+  .panel {
+    padding: 10px;
+    gap: 6px;
+  }
+  .market {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .market-row {
+    gap: 6px;
+  }
+  .mcard {
+    min-height: 0;
+    padding: 6px 8px;
+  }
+  .log {
+    height: auto;
+    min-height: 46px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+  .status {
+    font-size: 0.9rem;
+    min-height: 2.4em;
+  }
+  .panel .trait {
+    font-size: 0.78rem;
+  }
+}
+
 @media (max-width: 480px) {
   .die {
     border-radius: 9px;
