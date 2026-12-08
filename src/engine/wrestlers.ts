@@ -6,7 +6,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Jon Moxley',
     style: 'Brawler',
     blurb: 'Hits first and keeps hitting. Every mat strike lands for something.',
-    maxHealth: 23,
+    maxHealth: 25,
     levels: [
       { climb: 'strike', strike: 'guard', damage: 2 },
       { climb: 'strike', strike: 'strike', damage: 3 },
@@ -108,7 +108,7 @@ export const WRESTLERS: Wrestler[] = [
     name: '"Hangman" Adam Page',
     style: 'Cowboy',
     blurb: 'Patient cowboy with a free Dig Deep and a hard right hand.',
-    maxHealth: 20,
+    maxHealth: 22,
     levels: [
       { climb: 'strike', strike: 'guard', damage: 1 },
       { climb: 'grapple', strike: 'strike', damage: 2 },
@@ -258,7 +258,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Orange Cassidy',
     style: 'Freshly Squeezed',
     blurb: 'Barely tries, rarely hurt. A clean block hurts the attacker.',
-    maxHealth: 23,
+    maxHealth: 21,
     levels: [
       { climb: 'guard', strike: 'guard', damage: 1 },
       { climb: 'guard', strike: 'strike', damage: 2 },
