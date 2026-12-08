@@ -90,9 +90,41 @@ export function spendable(p: Player): Die[] {
   return p.dice.filter((d) => d.loc === 'pool' && !d.used);
 }
 
-/** Guards showing on dice this player could block with right now (unspent free dice) */
+/** Guards showing on this player's unspent free dice */
 export function guardsShowing(p: Player): number {
   return spendable(p).reduce((n, d) => n + guardValue(d.face), 0);
+}
+
+/** the dice a defender would roll to block: unspent free dice, plus any pulled off the mat or freed from thrown-away moves */
+export function blockDice(p: Player, pull = 0, dump: number[] = []): { normal: number; power: number } {
+  const ids = new Set(spendable(p).map((d) => d.id));
+  for (const id of p.ladder.slice(Math.max(0, p.ladder.length - pull))) ids.add(id);
+  for (const i of dump) for (const id of p.hand[i]?.dice ?? []) ids.add(id);
+  let power = 0;
+  for (const id of ids) if (p.dice[id].power) power++;
+  return { normal: ids.size - power, power };
+}
+
+/** chance of rolling exactly 0, 1, 2... Guards on that many ordinary dice and Super dice */
+export function guardOdds(normal: number, power = 0): number[] {
+  let dist = [1];
+  const add = (die: number[]) => {
+    const next = new Array(dist.length + die.length - 1).fill(0);
+    dist.forEach((p, i) => die.forEach((q, j) => (next[i + j] += p * q)));
+    dist = next;
+  };
+  const one = [0, 0, 0];
+  for (const f of ACTION_FACES) one[guardValue(f)] += 1 / ACTION_FACES.length;
+  const big = [0, 0, 0];
+  for (const f of POWER_FACES) big[guardValue(f)] += 1 / POWER_FACES.length;
+  for (let i = 0; i < normal; i++) add(one);
+  for (let i = 0; i < power; i++) add(big);
+  return dist;
+}
+
+/** Guards a block roll gives on average */
+export function expectedGuards(normal: number, power = 0): number {
+  return guardOdds(normal, power).reduce((n, p, g) => n + p * g, 0);
 }
 
 export function poolDice(p: Player): Die[] {
@@ -466,14 +498,21 @@ export function apply(prev: GameState, a: Action): GameState {
         opp.dice[id].used = false;
       }
       if (pull > 0) log(s, oppIdx, `${opp.wrestler.name} pulls ${pull} ${pull === 1 ? 'die' : 'dice'} off the mat to defend.`);
-      // No roll: the defender blocks with the Guards already showing on their unspent free dice.
-      const blocked = Math.max(0, guardsShowing(opp) - s.pending.weaken) + bonus;
+      // The defender rolls every unspent free die, including the ones just pulled or freed: each Guard blocks 1.
+      const rolling = spendable(opp);
+      if (a.assume === undefined) {
+        for (const d of rolling) rollDie(s, d);
+        opp.rolled = true;
+      }
+      const guards = a.assume ?? guardsShowing(opp);
+      log(s, oppIdx, `${opp.wrestler.name} rolls ${rolling.length} ${rolling.length === 1 ? 'die' : 'dice'} to block: ${guards} ${guards === 1 ? 'Guard' : 'Guards'}.`);
+      const blocked = Math.max(0, guards - s.pending.weaken) + bonus;
       const power = opp.dice[POWER_ID];
       if (opp.ladder.length < opp.wrestler.powerRung && power.loc === 'pool') power.loc = 'aside';
       const damage = s.pending.damage;
       const taken = Math.min(damage, Math.max(s.pending.min, damage - blocked));
       opp.health = Math.max(0, opp.health - taken);
-      s.lastBlock = { defender: oppIdx, damage, blocked: damage - taken, taken };
+      s.lastBlock = { defender: oppIdx, damage, blocked: damage - taken, taken, dice: rolling.length, guards };
       if (taken === 0 && damage > 0 && opp.wrestler.trait?.kind === 'counter') counter += 1;
       log(
         s,

@@ -112,18 +112,18 @@ From level 3, you may instead spend a die showing the recover symbol (Heat for b
 
 ## Attacking and defending
 
-There is no block roll. You defend with the dice you already have.
+The defender rolls to block, using the dice they kept back.
 
 1. The attacker states the damage.
-2. Every Guard showing on the defender's unspent free dice blocks 1 damage (Double Guard blocks 2, Wild blocks 1). The dice are not rerolled and are not used up: the same Guards block every attack that turn.
+2. The defender rolls all of their unspent free dice. Every Guard rolled blocks 1 damage (Double Guard blocks 2, Wild blocks 1). The dice are not used up: they are rolled again for each attack that turn.
 3. Each unblocked point removes 1 Health.
 4. At 0 Health the wrestler is knocked out and the match ends.
 
-Dice you spent on your own turn (on a strike, cleared from your mat, or returned from a used move) do not block until you next roll. So the dice you leave unspent at the end of your turn are your defence, and both players can see them.
+Dice you spent on your own turn (on a strike, cleared from your mat, or returned from a used move) are not rolled to block. So the dice you leave unspent at the end of your turn are your defence: on average one ordinary die in three rolls a Guard.
 
 The player going second rolls their dice at the start of the match so they have something to block with on the first turn.
 
-**Desperation defence:** the defender may pull dice off the top of their mat, or discard a held move to free the dice locked on it. Any Guards showing on those dice count towards the block. Those dice do not go back where they were. If this drops the mat below level 4, the Super die is set aside afterwards.
+**Desperation defence:** the defender may pull dice off the top of their mat, or discard a held move to free the dice locked on it. Those dice join the block roll. Those dice do not go back where they were. If this drops the mat below level 4, the Super die is set aside afterwards.
 
 ## Move cards
 

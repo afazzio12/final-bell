@@ -78,7 +78,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'MJF',
     style: 'Salt of the Earth',
     blurb: 'Makes you pay for attacking. A clean block hurts the attacker.',
-    maxHealth: 21,
+    maxHealth: 20,
     levels: [
       { climb: 'grapple', strike: 'guard', damage: 1 },
       { climb: 'guard', strike: 'grapple', damage: 2 },
@@ -258,7 +258,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Orange Cassidy',
     style: 'Freshly Squeezed',
     blurb: 'Barely tries, rarely hurt. A clean block hurts the attacker.',
-    maxHealth: 22,
+    maxHealth: 21,
     levels: [
       { climb: 'guard', strike: 'guard', damage: 1 },
       { climb: 'guard', strike: 'strike', damage: 2 },
@@ -348,7 +348,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Athena',
     style: 'The Fallen Goddess',
     blurb: 'Cruel and precise. Mat strikes slip past a Guard.',
-    maxHealth: 21,
+    maxHealth: 22,
     levels: [
       { climb: 'aerial', strike: 'guard', damage: 1 },
       { climb: 'strike', strike: 'strike', damage: 3 },
@@ -384,7 +384,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Willow Nightingale',
     style: 'Babe with the Power',
     blurb: 'Power with a smile. Starts with a free Dig Deep and recovers well.',
-    maxHealth: 22,
+    maxHealth: 23,
     levels: [
       { climb: 'strike', strike: 'guard', damage: 2 },
       { climb: 'grapple', strike: 'grapple', damage: 3 },
@@ -414,7 +414,7 @@ export const WRESTLERS: Wrestler[] = [
     name: '"Timeless" Toni Storm',
     style: 'Timeless',
     blurb: 'Takes her time and punishes mistakes. A clean block hurts the attacker.',
-    maxHealth: 19,
+    maxHealth: 18,
     levels: [
       { climb: 'grapple', strike: 'guard', damage: 1 },
       { climb: 'strike', strike: 'strike', damage: 2 },
@@ -474,7 +474,7 @@ export const WRESTLERS: Wrestler[] = [
     name: 'Thunder Rosa',
     style: 'La Mera Mera',
     blurb: 'Tough and relentless. Mat strikes always get something through.',
-    maxHealth: 22,
+    maxHealth: 23,
     levels: [
       { climb: 'strike', strike: 'guard', damage: 1 },
       { climb: 'grapple', strike: 'grapple', damage: 3 },

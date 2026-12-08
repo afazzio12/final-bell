@@ -918,6 +918,11 @@ button.die {
 .actions .btn {
   flex: 1 1 auto;
 }
+.pull-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  flex-basis: 100%;
+}
 .stepper {
   display: flex;
   align-items: center;

@@ -112,6 +112,9 @@ export interface BlockResult {
   damage: number;
   blocked: number;
   taken: number;
+  /** dice the defender rolled, and the Guards that came up on them */
+  dice: number;
+  guards: number;
 }
 
 export interface GameState {
@@ -147,7 +150,8 @@ export type Action =
   /**
    * pull = dice to take off the top of the defender's climb column,
    * dump = held moves to discard so their locked dice join the roll,
-   * use = ready block moves to play
+   * use = ready block moves to play,
+   * assume = for planning ahead only: count this many Guards instead of rolling
    */
-  | { type: 'block'; pull: number; dump?: number[]; use?: number[] }
+  | { type: 'block'; pull: number; dump?: number[]; use?: number[]; assume?: number }
   | { type: 'end' };

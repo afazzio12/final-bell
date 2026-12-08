@@ -24,8 +24,8 @@ import {
 } from './storage';
 
 const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
-  { id: 'easy', label: 'Easy', note: 'Easy: attacks early and often, and ignores your Guards.' },
-  { id: 'normal', label: 'Normal', note: 'Normal: builds up before striking and plays around your Guards.' },
+  { id: 'easy', label: 'Easy', note: 'Easy: attacks early and often, and never gives up mat dice to block.' },
+  { id: 'normal', label: 'Normal', note: 'Normal: builds up before striking and keeps dice back to block with.' },
   { id: 'hard', label: 'Hard', note: 'Hard: weighs up every option each turn, including when to reroll.' },
 ];
 
@@ -462,10 +462,10 @@ function Rules({ onClose }: { onClose: () => void }) {
         </p>
         <h3>Defending</h3>
         <p>
-          There is no block roll. When you are attacked, every Guard showing on your unspent free dice blocks 1 damage, so the dice you
-          leave unspent at the end of your turn are your defence. Dice you spent this turn (shown faded) do not block. In an emergency
-          you can pull dice off the top of your mat, or throw away a held move to get its dice back: any Guards on those dice count too.
-          Tap a ready block move to use it.
+          When you are attacked, you roll your unspent free dice and every Guard that comes up blocks 1 damage (a Double Guard blocks 2,
+          a Wild blocks 1). So the dice you leave unspent at the end of your turn are your defence: about one die in three rolls a Guard.
+          Dice you spent this turn (shown faded) are not rolled. Before you roll, you can pull dice off the top of your mat, or throw away
+          a held move to get its dice back: they join the roll, but they do not go back afterwards. Tap a ready block move to use it.
         </p>
         <button type="button" className="btn btn-primary" onClick={onClose}>
           Got it

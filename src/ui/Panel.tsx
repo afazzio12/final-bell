@@ -1,6 +1,6 @@
 import { isBlockCard } from '../engine/cards';
 import { initials } from './initials';
-import { canHeal, canPlace, canStrike, canUse, guardsShowing, poolDice } from '../engine/game';
+import { canHeal, canPlace, canStrike, canUse, poolDice } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { CalloutView } from './Callout';
 import type { Callout } from './callouts';
@@ -139,7 +139,6 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
         <div className="side">
           <div className="side-label">
             Dice
-            {!hideFaces && <span className="chip chip-guard">Guards: {guardsShowing(p)}</span>}
             {p.freeDigs > 0 && <span className="chip">1 free Dig Deep</span>}
             {p.boost > 0 && <span className="chip chip-hot">Next attack +{p.boost}</span>}
             {p.weaken > 0 && <span className="chip chip-hot">Ignores {p.weaken} Guards</span>}

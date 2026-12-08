@@ -11,7 +11,8 @@ import {
   canStrike,
   costFor,
   digCost,
-  guardsShowing,
+  blockDice,
+  guardOdds,
   HAND_LIMIT,
   newGame,
   nextClimb,
@@ -89,6 +90,8 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
     const key = Date.now();
     if (a.type === 'dig') setReroll({ who: game.active, paid: digCost(game) > 0, key });
     else if (a.type === 'use' && p.hand[a.hand]?.card.effects.some((e) => e.kind === 'reroll')) setReroll({ who: game.active, paid: false, key });
+    // the defender's dice tumble for the block roll
+    else if (a.type === 'block' && (next.lastBlock?.dice ?? 0) > 0) setReroll({ who: 1 - game.active, paid: false, key });
     const c = calloutsFor(game, a, next);
     if (Object.keys(c).length > 0) setCallouts({ c, key });
     setGame(next);
@@ -173,9 +176,25 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   } else if (picking !== null) {
     status = `${me.hand[picking]?.card.name}: tap one of your unspent dice.`;
   } else if (defending) {
-    const preview = apply(game, { type: 'block', pull, use: [...useSel], dump: [...dumpSel] }).lastBlock!;
-    const ignored = game.pending!.weaken > 0 ? ` (${game.pending!.weaken} of your Guards are ignored)` : '';
-    status = `${opp.wrestler.name} attacks for ${game.pending!.damage}. Your Guards block ${preview.blocked}${ignored}: you take ${preview.taken}.`;
+    // never look at the roll to come: show the odds for the dice that would be rolled
+    const dice = blockDice(me, pull, [...dumpSel]);
+    const n = dice.normal + dice.power;
+    const bonus = [...useSel].reduce((g, i) => g + me.hand[i].card.effects.reduce((x, e) => x + (e.kind === 'guard' ? e.n : 0), 0), 0);
+    const { damage, weaken, min } = game.pending!;
+    let clean = 0;
+    let avg = 0;
+    guardOdds(dice.normal, dice.power).forEach((p, g) => {
+      const taken = Math.min(damage, Math.max(min, damage - Math.max(0, g - weaken) - bonus));
+      avg += p * (damage - taken);
+      if (taken <= min) clean += p;
+    });
+    const ignored = weaken > 0 ? ` ${weaken} of your Guards will be ignored.` : '';
+    const extra = bonus > 0 ? ` Your move adds ${bonus}.` : '';
+    const chance = clean >= 0.01 ? ` ${Math.round(clean * 100)}% chance to ${min > 0 ? `take only ${min}` : 'block it all'}.` : '';
+    status =
+      n === 0 && bonus === 0
+        ? `${opp.wrestler.name} attacks for ${damage}. You have no dice to roll: pull some off your mat, or take the hit.`
+        : `${opp.wrestler.name} attacks for ${damage}. You roll ${n} ${n === 1 ? 'die' : 'dice'}: each Guard blocks 1, about ${avg.toFixed(1)} on average.${extra}${ignored}${chance}`;
   } else if (myTurn && game.phase === 'roll') {
     status = 'Your turn. Roll your dice.';
   } else if (spending) {
@@ -193,6 +212,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   }
 
   const cost = spending ? digCost(game) : 0;
+
 
   // Phones show one board at a time. The view follows whoever is acting, once any callout has been read.
   const target = (game.phase === 'over' ? 1 - game.winner! : autoBlock ? game.active : deciding) as 0 | 1;
@@ -229,6 +249,8 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
         {([0, 1] as const).map((i) => {
           const p = game.players[i];
           const acting = game.phase !== 'over' && deciding === i;
+          // dice they would roll if attacked right now
+          const block = blockDice(p);
           return (
             <button
               key={i}
@@ -247,7 +269,8 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
                   <strong>{p.health}</strong>/{p.wrestler.maxHealth}
                 </span>
                 <span>Level {p.ladder.length}</span>
-                <span>Guards {p.rolled && !(game.phase === 'roll' && game.active === i) ? guardsShowing(p) : '–'}</span>
+                <span>Hits {p.ladder.length > 0 ? p.wrestler.levels[p.ladder.length - 1].damage + p.boost : '–'}</span>
+                <span>Blocks {block.normal + block.power}</span>
                 <span>Moves {p.hand.length}</span>
               </span>
             </button>
@@ -420,7 +443,9 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
                   <button type="button" className="btn" disabled={pull === 0} onClick={() => setPull(pull - 1)} aria-label="Pull one fewer">
                     −
                   </button>
-                  <span>Pull {pull} off your mat</span>
+                  <span>
+                    Pull {pull} off your mat{pull > 0 ? ` (+${pull} ${pull === 1 ? 'die' : 'dice'} to roll)` : ''}
+                  </span>
                   <button
                     type="button"
                     className="btn"
@@ -437,7 +462,10 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
                 className="btn btn-primary"
                 onClick={() => act({ type: 'block', pull, use: [...useSel], dump: [...dumpSel] })}
               >
-                {me.ladder.length > 0 || me.hand.length > 0 ? 'Confirm block' : 'Take the hit'}
+                {(() => {
+                  const d = blockDice(me, pull, [...dumpSel]);
+                  return d.normal + d.power > 0 ? 'Roll to block' : 'Take the hit';
+                })()}
               </button>
             </>
           )}

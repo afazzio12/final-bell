@@ -9,7 +9,9 @@ import {
   canUse,
   costFor,
   digCost,
-  guardsShowing,
+  blockDice,
+  expectedGuards,
+  guardOdds,
   HAND_LIMIT,
   nextClimb,
   poolDice,
@@ -54,8 +56,9 @@ function normalAction(s: GameState): Action {
   let best = -1;
   for (let i = 0; i < me.ladder.length; i++) if (canStrike(s, i)) best = i;
   const bestDmg = best >= 0 ? w.levels[best].damage + me.boost : 0;
-  // the defender's Guards are face up, so damage can be worked out before attacking
-  const oppGuards = Math.max(0, guardsShowing(opp) - me.weaken);
+  // the defender rolls to block, so count on the Guards an average roll would give
+  const oppDice = blockDice(opp);
+  const oppGuards = Math.max(0, expectedGuards(oppDice.normal, oppDice.power) - me.weaken);
   const net = (dmg: number) => dmg - oppGuards;
 
   // play boosts before any attack
@@ -147,45 +150,76 @@ function normalAction(s: GameState): Action {
   return { type: 'end' };
 }
 
+/** how a block is likely to go for the defender: chance of surviving it and damage taken on average */
+function blockOutlook(s: GameState, pull: number, use: number[], dump: number[]) {
+  const def = s.players[1 - s.active];
+  const { damage, weaken, min } = s.pending!;
+  let bonus = 0;
+  for (const i of use) for (const e of def.hand[i].card.effects) if (e.kind === 'guard') bonus += e.n;
+  const dice = blockDice(def, pull, dump);
+  let survive = 0;
+  let taken = 0;
+  guardOdds(dice.normal, dice.power).forEach((p, g) => {
+    const t = Math.min(damage, Math.max(min, damage - Math.max(0, g - weaken) - bonus));
+    taken += p * t;
+    if (t < def.health) survive += p;
+  });
+  return { survive, taken };
+}
+
 function chooseBlock(s: GameState): Action {
-  const defIdx = 1 - s.active;
-  const def = s.players[defIdx];
-  // Blocking is not a roll, so every option can be checked exactly.
-  const outcome = (a: Action) => {
-    const r = apply({ ...s, log: [] }, a);
-    return { taken: r.lastBlock?.taken ?? 0, out: r.players[defIdx].health <= 0 };
-  };
+  const def = s.players[1 - s.active];
+  // The block is a roll, so the choices are weighed on their odds, never on the roll to come.
   const use: number[] = [];
   const dump: number[] = [];
   let pull = 0;
-  const act = (): Action => ({ type: 'block', pull, use: [...use], dump: [...dump] });
+  const look = () => blockOutlook(s, pull, use, dump);
 
   def.hand.forEach((h, i) => {
     if (!h.ready || !isBlockCard(h.card)) return;
     const isCounter = h.card.effects.some((e) => e.kind === 'counter');
-    if (isCounter || outcome(act()).taken > 0) use.push(i);
+    if (isCounter || look().taken >= 1) use.push(i);
   });
 
-  // Only give up mat dice or held moves to survive.
-  while (outcome(act()).out && pull < def.ladder.length) pull++;
-  if (outcome(act()).out) {
+  // Only give up mat dice or held moves when the hit is likely to finish us, and the extra dice really help.
+  const SAFE = 0.8;
+  if (look().survive < SAFE) {
+    let best = 0;
+    let bestOdds = look().survive;
+    for (let k = 1; k <= def.ladder.length; k++) {
+      const odds = blockOutlook(s, k, use, dump).survive;
+      if (odds > bestOdds + 0.04) {
+        best = k;
+        bestOdds = odds;
+      }
+      if (odds >= SAFE) break;
+    }
+    pull = best;
+  }
+  if (look().survive < SAFE) {
     def.hand.forEach((h, i) => {
-      if (h.dice.length > 0 && !use.includes(i)) dump.push(i);
+      if (h.dice.length === 0 || use.includes(i)) return;
+      const before = look().survive;
+      dump.push(i);
+      if (look().survive < before + 0.04) dump.pop();
     });
   }
-  if (outcome(act()).out) {
-    // nothing saves us: keep the mat and moves as they are
-    pull = 0;
-    dump.length = 0;
-  }
-  return act();
+  return { type: 'block', pull, use: [...use], dump: [...dump] };
+}
+
+/** for planning ahead: the defender's choice, resolved with an average roll rather than the real one */
+function plannedBlock(s: GameState): Action {
+  const a = chooseBlock(s);
+  if (a.type !== 'block') return a;
+  const dice = blockDice(s.players[1 - s.active], a.pull, a.dump);
+  return { ...a, assume: Math.round(expectedGuards(dice.normal, dice.power)) };
 }
 
 // ---------- Easy ----------
 
 /**
  * Easy: impatient and careless. Climbs when it can, but hits from level 2 as soon as
- * it can go no higher, ignores the Guards you are showing, never pays Health to
+ * it can go no higher, ignores the dice you have kept back to block, never pays Health to
  * reroll, and never gives up mat dice to block.
  */
 function easyAction(s: GameState): Action {
@@ -263,9 +297,10 @@ function evaluate(s: GameState, who: number): number {
   const opp = s.players[1 - who];
   let v = me.health - opp.health;
   v += W.mat * matValue(me) - W.oppMat * matValue(opp);
-  // Guards left showing only matter up to what the opponent could hit for next turn
+  // dice kept back to block with only matter up to what the opponent could hit for next turn
   const reach = opp.wrestler.levels[Math.min(opp.wrestler.levels.length - 1, opp.ladder.length + 1)].damage;
-  v += W.guard * Math.min(guardsShowing(me), reach);
+  const mine = blockDice(me);
+  v += W.guard * Math.min(expectedGuards(mine.normal, mine.power), reach);
   for (const h of me.hand) {
     v += W.card + W.cardN * h.card.effects.reduce((n, e) => n + ('n' in e ? e.n : 0), 0) - W.locked * h.dice.length;
   }
@@ -325,7 +360,7 @@ function search(root: GameState): Found {
   });
   const go = (s: GameState): Found => {
     if (s.phase === 'over') return { value: evaluate(s, who), line: [] };
-    if (s.phase === 'defend') return go(apply(s, chooseBlock(s)));
+    if (s.phase === 'defend') return go(apply(s, plannedBlock(s)));
     const sig = signature(s);
     const hit = memo.get(sig);
     if (hit) return hit;
@@ -356,8 +391,8 @@ let plan = new Map<string, Action>();
 let planValue = 0;
 
 /**
- * Hard: looks at every line of play for the turn and picks the best, keeps Guards
- * back when you are threatening, and weighs up rerolls by trying sample rolls.
+ * Hard: looks at every line of play for the turn and picks the best, keeps dice
+ * back to block with when you are threatening, and weighs up rerolls by trying sample rolls.
  */
 function hardAction(s: GameState): Action {
   if (s.phase === 'defend') return chooseBlock(s);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAction } from './ai';
-import { apply, canBuy, canDig, canHeal, canPlace, canStrike, canUse, costFor, guardValue, matches, newGame, payment, POWER_ID } from './game';
+import { apply, canBuy, canDig, canHeal, canPlace, canStrike, canUse, costFor, expectedGuards, guardOdds, guardValue, matches, newGame, payment, POWER_ID } from './game';
 import type { CardDef, Face, GameState, Wrestler } from './types';
 import { WRESTLERS } from './wrestlers';
 
@@ -244,19 +244,38 @@ describe('moves', () => {
 });
 
 describe('defence', () => {
-  it('blocks with Guards already showing: no reroll, and spent dice do not count', () => {
+  it('rolls the unspent free dice to block: each Guard stops 1, and spent dice are not rolled', () => {
     let s = setup(['strike', 'grapple', 'aerial', 'grapple', 'aerial', 'aerial']);
     const def = s.players[1];
-    (['guard', 'guard', 'guard', 'heat', 'heat', 'heat'] as Face[]).forEach((f, i) => (def.dice[i].face = f));
-    def.dice[2].used = true; // a spent Guard
+    (['guard', 'guard', 'heat', 'heat', 'heat', 'heat'] as Face[]).forEach((f, i) => (def.dice[i].face = f));
+    def.dice[2].used = true; // a spent die
     for (const die of [0, 1, 2]) s = apply(s, { type: 'place', die });
     s = apply(s, { type: 'strike', level: 2 }); // hero level 3: Aerial, 4 damage
-    const facesBefore = s.players[1].dice.map((d) => d.face);
     const before = s.players[1].health;
     s = apply(s, { type: 'block', pull: 0 });
-    expect(s.lastBlock).toMatchObject({ damage: hero.levels[2].damage, blocked: 2, taken: hero.levels[2].damage - 2 });
-    expect(s.players[1].health).toBe(before - (hero.levels[2].damage - 2));
-    expect(s.players[1].dice.map((d) => d.face)).toEqual(facesBefore);
+    const b = s.lastBlock!;
+    expect(b.dice).toBe(5);
+    const showing = s.players[1].dice.filter((d) => d.loc === 'pool' && !d.used).reduce((n, d) => n + guardValue(d.face), 0);
+    expect(b.guards).toBe(showing);
+    expect(b.taken).toBe(Math.max(0, hero.levels[2].damage - b.guards));
+    expect(s.players[1].health).toBe(before - b.taken);
+    expect(s.players[1].dice[2].face).toBe('heat');
+  });
+
+  it('the block roll is fair: about one Guard for every three dice', () => {
+    let guards = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      let s = apply(newGame(hero, foe, seed, 0), { type: 'roll' });
+      (['strike', 'grapple', 'strike', 'heat', 'heat', 'heat'] as Face[]).forEach((f, i) => (s.players[0].dice[i].face = f));
+      s = apply(s, { type: 'place', die: 0 });
+      s = apply(s, { type: 'place', die: 1 });
+      s = apply(s, { type: 'strike', level: 1 });
+      guards += apply(s, { type: 'block', pull: 0 }).lastBlock!.guards;
+    }
+    expect(guards / 400).toBeGreaterThan(1.8);
+    expect(guards / 400).toBeLessThan(2.2);
+    expect(expectedGuards(6)).toBeCloseTo(2);
+    expect(guardOdds(3, 1).reduce((n, p) => n + p, 0)).toBeCloseTo(1);
   });
 
   it('the player going second starts with rolled dice to block with', () => {
@@ -276,6 +295,7 @@ describe('defence', () => {
     s = apply(s, { type: 'place', die: 1 });
     s = apply(s, { type: 'strike', level: 1 });
     s = apply(s, { type: 'block', pull: 2 });
+    expect(s.lastBlock!.dice).toBe(5); // three free dice and the two pulled
     expect(s.players[1].ladder).toEqual([0]);
     expect(s.players[1].dice[2].loc).toBe('pool');
   });
@@ -309,7 +329,7 @@ describe('traits', () => {
   }
 
   it('chip: a fully blocked mat strike still deals 1', () => {
-    const s = apply(strikeAt(get('moxley'), hero), { type: 'block', pull: 0 });
+    const s = apply(strikeAt(get('moxley'), hero), { type: 'block', pull: 0, assume: 6 });
     expect(s.lastBlock!.taken).toBe(1);
   });
 
@@ -337,7 +357,7 @@ describe('traits', () => {
   it('counter: a clean block costs the attacker 1 Health', () => {
     let s = strikeAt(foe, get('mjf'));
     const before = s.players[0].health;
-    s = apply(s, { type: 'block', pull: 0 });
+    s = apply(s, { type: 'block', pull: 0, assume: 6 });
     expect(s.lastBlock!.taken).toBe(0);
     expect(s.players[0].health).toBe(before - 1);
   });

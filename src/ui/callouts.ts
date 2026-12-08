@@ -85,9 +85,10 @@ export function calloutsFor(before: GameState, a: Action, after: GameState): Cal
       const b = after.lastBlock;
       if (!b) break;
       const countered = before.players[me].health - after.players[me].health;
-      if (b.taken === 0 && b.damage > 0) out[opp] = { shape: 'slab', color: 'block', big: 'Shut down!', sub: `All ${b.damage} blocked` };
-      else if (b.blocked > 0) out[opp] = { shape: 'slab', color: 'block', big: 'Blocked!', sub: `${b.blocked} stopped · took ${b.taken}` };
-      else out[opp] = { shape: 'burst', color: 'attack', big: 'Ouch!', sub: `Took ${b.taken}` };
+      const rolled = `Rolled ${b.guards} ${b.guards === 1 ? 'Guard' : 'Guards'}`;
+      if (b.taken === 0 && b.damage > 0) out[opp] = { shape: 'slab', color: 'block', big: 'Shut down!', sub: `${rolled} · all ${b.damage} blocked` };
+      else if (b.blocked > 0) out[opp] = { shape: 'slab', color: 'block', big: 'Blocked!', sub: `${rolled} · took ${b.taken}` };
+      else out[opp] = { shape: 'burst', color: 'attack', big: 'Ouch!', sub: `${b.dice > 0 ? 'No Guards' : 'No dice to roll'} · took ${b.taken}` };
       if (countered > 0) out[me] = { shape: 'burst', color: 'loss', big: 'Countered!', sub: `−${countered} Health` };
       break;
     }
