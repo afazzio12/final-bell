@@ -19,7 +19,8 @@ The original plan below is kept for reference. Where things stand now:
 | Easy and hard AI, difficulty picker on the menu | Done |
 | Two players on one device (pass and play with a hand-off screen) | Done |
 | Saving: settings remembered, resume an interrupted match, match history (this device only) | Done |
-| Installable app (PWA) and hosting for phones | Next: needs a hosting decision |
+| Installable app: icon, home-screen install, plays offline once opened (`npm run build` makes the `dist` folder to publish) | Done |
+| Published to a web address for phones | Waiting: needs a hosting account |
 | Export and import of saved data as a file | To do, with the wrestler creator |
 | Wrestler creator | To do |
 | Tutorial and tighter phone layout | To do |
