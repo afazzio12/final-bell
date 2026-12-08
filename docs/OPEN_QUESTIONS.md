@@ -13,7 +13,9 @@ Decisions for you. Each has a recommendation, which is what the plan assumes unt
 | 9. Pass and play privacy | All information is open (dice and held moves are face up) |
 | 10. First-player balance | Second player gets one free Dig Deep and an opening roll to block with |
 
-Still open: 4 (final name), 5 (hosting for phones), 7 (creator freedom), 8 (avatar style), and the Phase 3 list.
+Since decided: 5 (hosting: GitHub Pages) and 7 (creator: free choice of mat, damage, trait and signature effects within set ranges, with Health set by a sparring test).
+
+Still open: 4 (final name), 8 (avatar style), and the Phase 3 list.
 
 New questions from play-testing:
 

@@ -191,7 +191,7 @@ A wrestler is defined by five things. The creator edits exactly these.
 
 ### Creator budget
 
-Every wrestler is built from the same points budget so custom wrestlers stay balanced **(tune)**: more Health costs points, higher strike damage costs points, a mat with easier climb symbols costs points, and stronger traits and signatures cost points. The creator blocks saving when over budget.
+Custom wrestlers are kept fair by a **sparring test** rather than a fixed points budget. In the creator you choose the name, style and colour, each level's climb symbol, strike symbol and damage (level 1: 1 to 2, level 2: 2 to 3, level 3: 3 to 5, level 4: 5 to 7, level 5: 8 to 10), recovery of 2 or 3, one trait or none, and three different signature effects with your own names and dice costs. Guard is allowed as a climb symbol at any level but as a strike symbol only at level 1. You do not choose Health. When you save, the game plays the build against the eight starters in 960 simulated matches and sets Health (14 to 30) where it wins about half. A build that still wins too often at 14 Health is refused. While you edit, the screen shows an estimate. A points formula alone was tried first and was not accurate enough: about a third of random builds landed outside a 42 to 58 win rate. With the sparring test, 18 random builds checked with an independent 1,200 matches each all won between 46.5% and 55.9%.
 
 ### Starter roster (original characters, grounded sporting tone)
 

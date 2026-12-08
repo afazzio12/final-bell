@@ -1,10 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Level } from '../engine/ai';
 import type { Wrestler } from '../engine/types';
 import { WRESTLERS } from '../engine/wrestlers';
 import { Icon, SYMBOL_NAME } from './Dice';
+import { blankBuild, toWrestler, type Build } from '../engine/creator';
+import { Creator } from './Creator';
 import { Match } from './Match';
-import { clearHistory, loadHistory, loadMatch, loadSettings, saveMatch, saveSettings, type Result, type SavedMatch } from './storage';
+import {
+  clearHistory,
+  CUSTOM_MAX,
+  exportData,
+  importData,
+  loadCustoms,
+  loadHistory,
+  loadMatch,
+  loadSettings,
+  saveCustoms,
+  saveMatch,
+  saveSettings,
+  type Result,
+  type SavedMatch,
+} from './storage';
 
 const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
   { id: 'easy', label: 'Easy', note: 'Easy: attacks early and often, and ignores your Guards.' },
@@ -14,7 +30,20 @@ const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
 
 export function App() {
   const [saved] = useState(loadSettings);
-  const [pick, setPick] = useState<Wrestler>(() => WRESTLERS.find((w) => w.id === saved.pick) ?? WRESTLERS[0]);
+  const [customs, setCustoms] = useState<Build[]>(loadCustoms);
+  const roster = useMemo(() => [...WRESTLERS, ...customs.map(toWrestler)], [customs]);
+  const [pickId, setPickId] = useState(saved.pick ?? WRESTLERS[0].id);
+  const pick = roster.find((w) => w.id === pickId) ?? WRESTLERS[0];
+  const setPick = (w: Wrestler) => setPickId(w.id);
+  /** the build open in the creator, or null */
+  const [draft, setDraft] = useState<Build | null>(null);
+  const pickedBuild = customs.find((c) => c.id === pick.id);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  useEffect(() => setConfirmDelete(false), [pickId]);
+  const updateCustoms = (next: Build[]) => {
+    setCustoms(next);
+    saveCustoms(next);
+  };
   const [oppId, setOppId] = useState(saved.opp ?? 'random');
   /** the opponent for the match in progress, or null on the menu */
   const [cpu, setCpu] = useState<Wrestler | null>(null);
@@ -31,7 +60,7 @@ export function App() {
 
   useEffect(() => saveSettings({ pick: pick.id, opp: oppId, level, twoP }), [pick, oppId, level, twoP]);
 
-  const others = WRESTLERS.filter((w) => w.id !== pick.id);
+  const others = roster.filter((w) => w.id !== pick.id);
   const start = () => {
     setResume(null);
     setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
@@ -46,7 +75,18 @@ export function App() {
 
   return (
     <>
-      {cpu ? (
+      {draft ? (
+        <Creator
+          initial={draft}
+          editing={customs.some((c) => c.id === draft.id)}
+          onCancel={() => setDraft(null)}
+          onSave={(b) => {
+            updateCustoms(customs.some((c) => c.id === b.id) ? customs.map((c) => (c.id === b.id ? b : c)) : [...customs, b]);
+            setPickId(b.id);
+            setDraft(null);
+          }}
+        />
+      ) : cpu ? (
         <Match
           key={resume ? `resume-${resume.game.seed}` : 'new'}
           you={resume ? resume.game.players[0].wrestler : pick}
@@ -96,7 +136,7 @@ export function App() {
           </div>
           <h2>{twoP ? 'Player 1: choose your wrestler' : 'Choose your wrestler'}</h2>
           <div className="roster">
-            {WRESTLERS.map((w) => (
+            {roster.map((w) => (
               <button
                 key={w.id}
                 type="button"
@@ -148,6 +188,36 @@ export function App() {
               </button>
             ))}
           </div>
+          <div className="menu-actions custom-actions">
+            {customs.length < CUSTOM_MAX && (
+              <button type="button" className="btn" onClick={() => setDraft(blankBuild(`custom-${Date.now().toString(36)}`))}>
+                + Create a wrestler
+              </button>
+            )}
+            {pickedBuild && (
+              <>
+                <button type="button" className="btn" onClick={() => setDraft(pickedBuild)}>
+                  Edit {pick.name}
+                </button>
+                {confirmDelete ? (
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => {
+                      updateCustoms(customs.filter((c) => c.id !== pickedBuild.id));
+                      setPickId(WRESTLERS[0].id);
+                    }}
+                  >
+                    Yes, delete {pick.name}
+                  </button>
+                ) : (
+                  <button type="button" className="btn" onClick={() => setConfirmDelete(true)}>
+                    Delete
+                  </button>
+                )}
+              </>
+            )}
+          </div>
           <label className="versus">
             {twoP ? 'Player 2' : 'Opponent'}
             <select value={others.some((w) => w.id === oppId) ? oppId : 'random'} onChange={(e) => setOppId(e.target.value)}>
@@ -183,7 +253,7 @@ export function App() {
               How to play
             </button>
             <button type="button" className="btn btn-big" onClick={() => setHistory(true)}>
-              History
+              History and backup
             </button>
           </div>
           {vsCpu.length > 0 && (
@@ -202,18 +272,39 @@ export function App() {
             clearHistory();
             refresh((n) => n + 1);
           }}
+          onImported={() => {
+            setCustoms(loadCustoms());
+            refresh((n) => n + 1);
+          }}
         />
       )}
     </>
   );
 }
 
-function History({ results, onClose, onClear }: { results: Result[]; onClose: () => void; onClear: () => void }) {
+function History({ results, onClose, onClear, onImported }: { results: Result[]; onClose: () => void; onClear: () => void; onImported: () => void }) {
   const [sure, setSure] = useState(false);
+  const [note, setNote] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([exportData()], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'final-bell-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    setNote('Backup file saved to your downloads.');
+  };
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    const got = importData(await file.text());
+    setNote(got ? `Added ${got.wrestlers} custom ${got.wrestlers === 1 ? 'wrestler' : 'wrestlers'} and ${got.results} ${got.results === 1 ? 'result' : 'results'}.` : 'That file is not a Final Bell backup.');
+    if (got) onImported();
+  };
   const levels: (Level | null)[] = ['easy', 'normal', 'hard', null];
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Match history" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Match history and backup" onClick={(e) => e.stopPropagation()}>
         <h2>Match history</h2>
         {results.length === 0 ? (
           <p>No finished matches yet. Results are saved on this device only.</p>
@@ -255,7 +346,25 @@ function History({ results, onClose, onClear }: { results: Result[]; onClose: ()
             </ul>
           </>
         )}
+        <h3>Backup</h3>
+        <p className="creator-note">
+          Your custom wrestlers and results live on this device only. Save them to a file to keep a copy or move them to another device.
+        </p>
         <div className="menu-actions">
+          <button type="button" className="btn" onClick={download}>
+            Save backup file
+          </button>
+          <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
+            Load backup file
+          </button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+        </div>
+        {note && (
+          <p className="creator-note" role="status">
+            {note}
+          </p>
+        )}
+        <div className="menu-actions history-foot">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Close
           </button>

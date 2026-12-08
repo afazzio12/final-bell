@@ -1,5 +1,6 @@
 // Everything the game remembers lives in this browser's local storage. Nothing is sent anywhere.
 import type { Level } from '../engine/ai';
+import { isTested, problems, type Build } from '../engine/creator';
 import type { GameState } from '../engine/types';
 
 const PREFIX = 'final-bell/v1/';
@@ -73,3 +74,54 @@ export function addResult(r: Result) {
 }
 
 export const clearHistory = () => write('history', null);
+
+/** custom wrestlers, kept as the choices made so Health can be worked out again if the costs change */
+export function loadCustoms(): Build[] {
+  const all = read<Build[]>('customs', []);
+  return Array.isArray(all) ? all.filter(usable) : [];
+}
+export const saveCustoms = (all: Build[]) => write('customs', all);
+
+function usable(b: Build): boolean {
+  try {
+    return typeof b?.id === 'string' && b.id.startsWith('custom-') && problems(b).length === 0 && isTested(b);
+  } catch {
+    return false;
+  }
+}
+
+// ---------- backup file ----------
+
+interface Backup {
+  app: 'final-bell';
+  version: 1;
+  customs: Build[];
+  history: Result[];
+}
+
+export function exportData(): string {
+  const data: Backup = { app: 'final-bell', version: 1, customs: loadCustoms(), history: loadHistory() };
+  return JSON.stringify(data, null, 2);
+}
+
+/** Adds what the file holds to what is already here. Returns counts, or null if the file is not a backup. */
+export function importData(text: string): { wrestlers: number; results: number } | null {
+  let data: Backup;
+  try {
+    data = JSON.parse(text) as Backup;
+  } catch {
+    return null;
+  }
+  if (!data || data.app !== 'final-bell' || !Array.isArray(data.customs) || !Array.isArray(data.history)) return null;
+  const customs = loadCustoms();
+  const fresh = data.customs.filter((b) => usable(b) && !customs.some((c) => c.id === b.id));
+  saveCustoms([...customs, ...fresh].slice(0, CUSTOM_MAX));
+  const history = loadHistory();
+  const results = data.history.filter(
+    (r) => r && typeof r.id === 'number' && typeof r.at === 'number' && Array.isArray(r.names) && r.names.length === 2 && r.names.every((n) => typeof n === 'string') && typeof r.left === 'number' && typeof r.turns === 'number' && (r.level === null || ['easy', 'normal', 'hard'].includes(r.level)) && (r.winner === 0 || r.winner === 1) && !history.some((h) => h.id === r.id),
+  );
+  write('history', [...history, ...results].sort((x, y) => y.at - x.at).slice(0, HISTORY_MAX));
+  return { wrestlers: Math.min(fresh.length, CUSTOM_MAX - customs.length), results: results.length };
+}
+
+export const CUSTOM_MAX = 24;

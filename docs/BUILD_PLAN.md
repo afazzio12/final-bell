@@ -21,8 +21,9 @@ The original plan below is kept for reference. Where things stand now:
 | Saving: settings remembered, resume an interrupted match, match history (this device only) | Done |
 | Installable app: icon, home-screen install, plays offline once opened (`npm run build` makes the `dist` folder to publish) | Done |
 | Published to a web address for phones | Done: GitHub Pages at https://afazzio12.github.io/final-bell/ . Every push to `main` is tested, built and published automatically |
-| Export and import of saved data as a file | To do, with the wrestler creator |
-| Wrestler creator | To do |
+| Wrestler creator: mat, damage, trait, signatures, colour; Health set by a sparring test (up to 24 custom wrestlers) | Done |
+| Backup file: save and load custom wrestlers and results | Done |
+| Custom avatars (currently initials on a colour) | Phase 3 |
 | Tutorial and tighter phone layout | To do |
 | Phase 3 polish | Not started |
 

@@ -1073,3 +1073,206 @@ button.die {
   color: #fff;
   border-color: var(--bad);
 }
+
+/* ---------- wrestler creator ---------- */
+.custom-actions {
+  margin-top: 12px;
+}
+.history-foot {
+  margin-top: 16px;
+}
+.creator-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.creator-box h2 {
+  margin-bottom: 8px;
+}
+.creator-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 4px 0 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+.field-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 0;
+  font-weight: 400;
+}
+.field input,
+.field select {
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  width: 100%;
+  max-width: 360px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+.swatch-on {
+  border-color: var(--text);
+}
+.sym-picker {
+  display: flex;
+  gap: 4px;
+}
+.sym-opt {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  opacity: 0.45;
+  padding: 0;
+}
+.sym-on {
+  opacity: 1;
+  border-color: var(--primary);
+}
+span.sym-opt {
+  cursor: default;
+}
+.mat-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mat-edit-num {
+  font-weight: 700;
+  min-width: 62px;
+}
+.mat-edit-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mat-edit-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.trait-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.trait-opt {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--surface-2);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trait-opt span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.trait-opt em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.trait-on {
+  border-color: var(--primary);
+}
+.sig-edit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.sig-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sig-cost .creator-note {
+  margin: 0;
+}
+.creator-sum {
+  position: sticky;
+  bottom: 0;
+  border-color: var(--w-color);
+}
+.creator-health {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.creator-health strong {
+  font-size: 2rem;
+}
+.cost-lines {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.cost-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.creator-issues {
+  color: var(--bad);
+  font-size: 0.9rem;
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.creator .stepper {
+  flex: none;
+}
+.creator-sum details {
+  margin: 4px 0 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.creator-sum summary {
+  cursor: pointer;
+}
+.spar {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+.creator-health .creator-note {
+  margin: 0;
+}
