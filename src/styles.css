@@ -1009,3 +1009,67 @@ button.die {
 .handoff .btn {
   margin-top: 12px;
 }
+.resume {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 14px 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+}
+.resume > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 180px;
+}
+.resume span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.history {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 4px;
+}
+.history th,
+.history td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.history th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.history-list li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.history-date {
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 3.5em;
+}
+.history-mode {
+  color: var(--muted);
+}
+.btn-danger {
+  background: var(--bad);
+  color: #fff;
+  border-color: var(--bad);
+}

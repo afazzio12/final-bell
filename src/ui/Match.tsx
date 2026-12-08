@@ -19,6 +19,7 @@ import {
 import type { Action, GameState, Wrestler } from '../engine/types';
 import { Icon, SYMBOL_NAME } from './Dice';
 import { Panel } from './Panel';
+import { addResult, saveMatch } from './storage';
 
 const YOU = 0;
 const CPU = 1;
@@ -40,12 +41,14 @@ interface MatchProps {
   cpu: Wrestler;
   /** the computer's level, or null for two players sharing the device */
   level: Level | null;
+  /** a saved match to carry on with */
+  resume?: GameState;
   onQuit: () => void;
   onRules: () => void;
 }
 
-export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
-  const [game, setGame] = useState<GameState>(() => freshGame(you, cpu));
+export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) {
+  const [game, setGame] = useState<GameState>(() => resume ?? freshGame(you, cpu));
   const [pull, setPull] = useState(0);
   const [useSel, setUseSel] = useState<Set<number>>(new Set());
   const [dumpSel, setDumpSel] = useState<Set<number>>(new Set());
@@ -84,6 +87,25 @@ export function Match({ you, cpu, level, onQuit, onRules }: MatchProps) {
     const t = setTimeout(() => setGame((g) => apply(g, chooseAction(g, level ?? 'normal'))), delay);
     return () => clearTimeout(t);
   }, [game, cpuMove, level]);
+
+  // Keep the match so it can be picked up after closing the app. A finished match goes into the history instead.
+  useEffect(() => {
+    if (game.phase !== 'over') {
+      saveMatch({ game, level, savedAt: Date.now() });
+      return;
+    }
+    saveMatch(null);
+    const w = game.winner!;
+    addResult({
+      id: game.seed,
+      at: Date.now(),
+      level,
+      names: [game.players[0].wrestler.name, game.players[1].wrestler.name],
+      winner: w,
+      left: game.players[w].health,
+      turns: Math.ceil(game.turn / 2),
+    });
+  }, [game, level]);
 
   useEffect(() => {
     setPull(0);

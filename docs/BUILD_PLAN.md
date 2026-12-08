@@ -18,7 +18,9 @@ The original plan below is kept for reference. Where things stand now:
 | Version control | Done (local git) |
 | Easy and hard AI, difficulty picker on the menu | Done |
 | Two players on one device (pass and play with a hand-off screen) | Done |
-| Saving, match history, installable app (PWA), hosting for phones | Next |
+| Saving: settings remembered, resume an interrupted match, match history (this device only) | Done |
+| Installable app (PWA) and hosting for phones | Next: needs a hosting decision |
+| Export and import of saved data as a file | To do, with the wrestler creator |
 | Wrestler creator | To do |
 | Tutorial and tighter phone layout | To do |
 | Phase 3 polish | Not started |

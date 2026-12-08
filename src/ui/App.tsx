@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Level } from '../engine/ai';
 import type { Wrestler } from '../engine/types';
 import { WRESTLERS } from '../engine/wrestlers';
 import { Icon, SYMBOL_NAME } from './Dice';
 import { Match } from './Match';
+import { clearHistory, loadHistory, loadMatch, loadSettings, saveMatch, saveSettings, type Result, type SavedMatch } from './storage';
 
 const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
   { id: 'easy', label: 'Easy', note: 'Easy: attacks early and often, and ignores your Guards.' },
@@ -12,24 +13,76 @@ const LEVEL_INFO: { id: Level; label: string; note: string }[] = [
 ];
 
 export function App() {
-  const [pick, setPick] = useState<Wrestler>(WRESTLERS[0]);
-  const [oppId, setOppId] = useState('random');
+  const [saved] = useState(loadSettings);
+  const [pick, setPick] = useState<Wrestler>(() => WRESTLERS.find((w) => w.id === saved.pick) ?? WRESTLERS[0]);
+  const [oppId, setOppId] = useState(saved.opp ?? 'random');
   /** the opponent for the match in progress, or null on the menu */
   const [cpu, setCpu] = useState<Wrestler | null>(null);
-  const [level, setLevel] = useState<Level>('normal');
-  const [twoP, setTwoP] = useState(false);
+  const [level, setLevel] = useState<Level>(LEVEL_INFO.some((l) => l.id === saved.level) ? saved.level! : 'normal');
+  const [twoP, setTwoP] = useState(saved.twoP === true);
   const [rules, setRules] = useState(false);
+  /** a saved match being carried on with */
+  const [resume, setResume] = useState<SavedMatch | null>(null);
+  const [history, setHistory] = useState(false);
+  // read fresh each time the menu shows, so a match just left or finished is picked up
+  const waiting = cpu ? null : loadMatch();
+  const results = cpu ? [] : loadHistory();
+  const [, refresh] = useState(0);
+
+  useEffect(() => saveSettings({ pick: pick.id, opp: oppId, level, twoP }), [pick, oppId, level, twoP]);
+
   const others = WRESTLERS.filter((w) => w.id !== pick.id);
-  const start = () => setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
+  const start = () => {
+    setResume(null);
+    setCpu(others.find((w) => w.id === oppId) ?? others[Math.floor(Math.random() * others.length)]);
+  };
+  const carryOn = () => {
+    if (!waiting) return;
+    setResume(waiting);
+    setCpu(waiting.game.players[1].wrestler);
+  };
+  const vsCpu = results.filter((r) => r.level !== null);
+  const won = vsCpu.filter((r) => r.winner === 0).length;
 
   return (
     <>
       {cpu ? (
-        <Match you={pick} cpu={cpu} level={twoP ? null : level} onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
+        <Match
+          key={resume ? `resume-${resume.game.seed}` : 'new'}
+          you={resume ? resume.game.players[0].wrestler : pick}
+          cpu={cpu}
+          level={resume ? resume.level : twoP ? null : level}
+          resume={resume?.game}
+          onQuit={() => setCpu(null)} onRules={() => setRules(true)} />
       ) : (
         <main className="menu">
           <h1 className="title">Final Bell</h1>
           <p className="subtitle">Dice Wrestling</p>
+          {waiting && (
+            <div className="resume">
+              <div>
+                <strong>Match in progress</strong>
+                <span>
+                  {waiting.game.players[0].wrestler.name} {waiting.game.players[0].health} v {waiting.game.players[1].health} {waiting.game.players[1].wrestler.name}
+                  {' · '}
+                  {waiting.level ? `${waiting.level} opponent` : 'two players'}
+                </span>
+              </div>
+              <button type="button" className="btn btn-primary" onClick={carryOn}>
+                Resume
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  saveMatch(null);
+                  refresh((n) => n + 1);
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          )}
           <div className="versus" role="group" aria-label="Players">
             Players
             <div className="segmented">
@@ -129,11 +182,96 @@ export function App() {
             <button type="button" className="btn btn-big" onClick={() => setRules(true)}>
               How to play
             </button>
+            <button type="button" className="btn btn-big" onClick={() => setHistory(true)}>
+              History
+            </button>
           </div>
+          {vsCpu.length > 0 && (
+            <p className="versus-note">
+              Your record against the computer: {won} won, {vsCpu.length - won} lost.
+            </p>
+          )}
         </main>
       )}
       {rules && <Rules onClose={() => setRules(false)} />}
+      {history && (
+        <History
+          results={results}
+          onClose={() => setHistory(false)}
+          onClear={() => {
+            clearHistory();
+            refresh((n) => n + 1);
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function History({ results, onClose, onClear }: { results: Result[]; onClose: () => void; onClear: () => void }) {
+  const [sure, setSure] = useState(false);
+  const levels: (Level | null)[] = ['easy', 'normal', 'hard', null];
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Match history" onClick={(e) => e.stopPropagation()}>
+        <h2>Match history</h2>
+        {results.length === 0 ? (
+          <p>No finished matches yet. Results are saved on this device only.</p>
+        ) : (
+          <>
+            <table className="history">
+              <thead>
+                <tr>
+                  <th>Against</th>
+                  <th>Played</th>
+                  <th>Player 1 won</th>
+                </tr>
+              </thead>
+              <tbody>
+                {levels.map((lv) => {
+                  const rs = results.filter((r) => r.level === lv);
+                  if (rs.length === 0) return null;
+                  return (
+                    <tr key={lv ?? 'two'}>
+                      <td>{lv ? `Computer (${lv})` : 'Second player'}</td>
+                      <td>{rs.length}</td>
+                      <td>{rs.filter((r) => r.winner === 0).length}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <h3>Recent matches</h3>
+            <ul className="history-list">
+              {results.slice(0, 30).map((r) => (
+                <li key={r.id}>
+                  <span className="history-date">{new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                  <span>
+                    <strong>{r.names[r.winner]}</strong> beat {r.names[1 - r.winner]} with {r.left} Health left, {r.turns} turns
+                    <span className="history-mode"> · {r.level ? `${r.winner === 0 ? 'won' : 'lost'} v ${r.level} computer` : 'two players'}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="menu-actions">
+          <button type="button" className="btn btn-primary" onClick={onClose}>
+            Close
+          </button>
+          {results.length > 0 &&
+            (sure ? (
+              <button type="button" className="btn btn-danger" onClick={() => { onClear(); setSure(false); }}>
+                Yes, delete all results
+              </button>
+            ) : (
+              <button type="button" className="btn" onClick={() => setSure(true)}>
+                Clear history
+              </button>
+            ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
