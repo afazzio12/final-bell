@@ -245,6 +245,7 @@ p {
 
 /* ---------- wrestler panel ---------- */
 .panel {
+  position: relative;
   background: var(--surface);
   border: 2px solid var(--line);
   border-radius: 14px;
@@ -1278,34 +1279,12 @@ span.sym-opt {
 }
 
 /* ---------- rerolls ---------- */
-.reroll-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 4px 10px;
-  margin-bottom: 6px;
-  border-radius: 999px;
-  background: var(--wild);
-  color: #1a1030;
-  font-weight: 700;
-  font-size: 0.85rem;
-  animation: reroll-pop 0.25s ease-out;
-}
-.reroll-note .icon {
-  width: 14px;
-  height: 14px;
-}
 .tray-reroll .die:not(.die-dim):not(.die-locked) {
   animation: reroll-tumble 0.7s ease-out;
   box-shadow: 0 0 0 2px var(--wild);
 }
 .health-paid strong {
   animation: reroll-paid 1.6s ease-out;
-}
-@keyframes reroll-pop {
-  from { transform: scale(0.8); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
 }
 @keyframes reroll-tumble {
   0% { transform: rotate(0) scale(1); opacity: 0.2; }
@@ -1317,9 +1296,83 @@ span.sym-opt {
   100% { color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reroll-note,
   .tray-reroll .die,
   .health-paid strong {
     animation: none;
   }
+}
+
+/* ---------- comic callouts ---------- */
+.callout {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: 12px;
+  background: rgba(15, 23, 36, 0.55);
+  animation: callout-veil 1.5s ease-out forwards;
+}
+.callout-art {
+  width: min(88%, 340px);
+  max-height: 96%;
+  overflow: visible;
+  animation: callout-pop 1.5s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.callout-stay {
+  animation: callout-veil-in 0.3s ease-out both;
+}
+.callout-stay .callout-art {
+  animation: callout-pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.callout-big,
+.callout-sub {
+  font-family: 'Bangers', Impact, 'Arial Narrow Bold', sans-serif;
+  text-transform: uppercase;
+}
+.callout-big {
+  letter-spacing: 1px;
+  paint-order: stroke;
+  stroke: #10131c;
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+.callout-sub {
+  letter-spacing: 0.5px;
+  fill: #10131c;
+}
+@keyframes callout-pop {
+  0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+  14% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  22%, 78% { transform: scale(1) rotate(0); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+@keyframes callout-pop-in {
+  0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes callout-veil {
+  0% { background: rgba(15, 23, 36, 0); }
+  14%, 78% { background: rgba(15, 23, 36, 0.55); }
+  100% { background: rgba(15, 23, 36, 0); }
+}
+@keyframes callout-veil-in {
+  from { background: rgba(15, 23, 36, 0); }
+  to { background: rgba(15, 23, 36, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout-art {
+    animation: callout-fade 1.5s linear forwards;
+  }
+  .callout-stay .callout-art {
+    animation: none;
+  }
+}
+@keyframes callout-fade {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.callout-stay .callout-art {
+  width: min(96%, 430px);
 }

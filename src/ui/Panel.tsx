@@ -1,6 +1,8 @@
 import { isBlockCard } from '../engine/cards';
 import { canHeal, canPlace, canStrike, canUse, guardsShowing, poolDice } from '../engine/game';
 import type { GameState } from '../engine/types';
+import { CalloutView } from './Callout';
+import type { Callout } from './callouts';
 import { DieView, Icon, SYMBOL_NAME } from './Dice';
 
 export interface DefenceChoice {
@@ -23,13 +25,15 @@ interface PanelProps {
   /** set while choosing a die for a move */
   picking?: boolean;
   onPickDie?: (dieId: number) => void;
-  /** a reroll this player has just made */
-  reroll?: { text: string; paid: boolean; key: number };
+  /** a reroll this player has just made: the dice tumble and paid Health flashes */
+  reroll?: { paid: boolean; key: number };
+  /** a comic callout to show over this board */
+  callout?: { c: Callout; key: number };
   /** set while this player is choosing how to defend */
   defence?: DefenceChoice;
 }
 
-export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence, reroll }: PanelProps) {
+export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse, onDiscard, picking, onPickDie, defence, reroll, callout }: PanelProps) {
   const p = game.players[idx];
   const w = p.wrestler;
   const active = game.active === idx && game.phase !== 'over';
@@ -47,6 +51,7 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
       style={{ ['--w-color' as string]: w.color, ['--w-accent' as string]: w.accent }}
       aria-label={`${w.name} (${label})`}
     >
+      {callout && <CalloutView key={callout.key} c={callout.c} tilt={idx === 0 ? -6 : 5} />}
       <header className="panel-head">
         <div className="avatar" aria-hidden>
           {w.name
@@ -141,11 +146,6 @@ export function Panel({ game, idx, you, label, onPlace, onStrike, onHeal, onUse,
             {p.boost > 0 && <span className="chip chip-hot">Next attack +{p.boost}</span>}
             {p.weaken > 0 && <span className="chip chip-hot">Ignores {p.weaken} Guards</span>}
           </div>
-          {reroll && (
-            <div key={`note-${reroll.key}`} className="reroll-note" role="status">
-              <Icon glyph="wild" /> {reroll.text}
-            </div>
-          )}
           <div key={reroll ? `tray-${reroll.key}` : 'tray'} className={`tray ${reroll ? 'tray-reroll' : ''}`} aria-label="Free dice">
             {pool.length === 0 && <span className="tray-empty">No free dice</span>}
             {pool.map((d) => {

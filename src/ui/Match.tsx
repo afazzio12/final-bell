@@ -18,9 +18,12 @@ import {
 } from '../engine/game';
 import type { Action, GameState, Wrestler } from '../engine/types';
 import { Icon, SYMBOL_NAME } from './Dice';
+import { calloutsFor, type Callouts } from './callouts';
 import { Panel } from './Panel';
 import { addResult, saveMatch } from './storage';
 
+/** how long a callout is on screen, matching its CSS animation */
+const CALLOUT_MS = 1500;
 const YOU = 0;
 const CPU = 1;
 
@@ -60,24 +63,34 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   /** two players: who has confirmed they are holding the device */
   const [holder, setHolder] = useState<number | null>(null);
 
-  /** a reroll that has just happened, shown on that wrestler's panel for a moment */
-  const [reroll, setReroll] = useState<{ who: number; text: string; paid: boolean; key: number } | null>(null);
+  /** a reroll that has just happened: that wrestler's dice tumble */
+  const [reroll, setReroll] = useState<{ who: number; paid: boolean; key: number } | null>(null);
+  /** comic callouts over the boards for the action that has just happened */
+  const [callouts, setCallouts] = useState<{ c: Callouts; key: number } | null>(null);
   useEffect(() => {
     if (!reroll) return;
     const t = setTimeout(() => setReroll(null), 2200);
     return () => clearTimeout(t);
   }, [reroll]);
+  useEffect(() => {
+    if (!callouts) return;
+    // the knockout stays; everything else clears once its animation has played
+    const t = setTimeout(() => {
+      const stay = Object.fromEntries(Object.entries(callouts.c).filter(([, c]) => c.stay)) as Callouts;
+      setCallouts(Object.keys(stay).length ? (Object.keys(stay).length === Object.keys(callouts.c).length ? callouts : { c: stay, key: callouts.key }) : null);
+    }, CALLOUT_MS);
+    return () => clearTimeout(t);
+  }, [callouts]);
 
   const act = (a: Action) => {
-    // Rerolls change the dice in place, which is easy to miss: call them out.
+    const next = apply(game, a);
     const p = game.players[game.active];
-    if (a.type === 'dig') {
-      const c = digCost(game);
-      setReroll({ who: game.active, text: c === 0 ? 'Dig Deep (free): rerolling' : `Dig Deep: −${c} Health, rerolling`, paid: c > 0, key: Date.now() });
-    } else if (a.type === 'use' && p.hand[a.hand]?.card.effects.some((e) => e.kind === 'reroll')) {
-      setReroll({ who: game.active, text: `${p.hand[a.hand].card.name}: rerolling`, paid: false, key: Date.now() });
-    }
-    setGame((g) => apply(g, a));
+    const key = Date.now();
+    if (a.type === 'dig') setReroll({ who: game.active, paid: digCost(game) > 0, key });
+    else if (a.type === 'use' && p.hand[a.hand]?.card.effects.some((e) => e.kind === 'reroll')) setReroll({ who: game.active, paid: false, key });
+    const c = calloutsFor(game, a, next);
+    if (Object.keys(c).length > 0) setCallouts({ c, key });
+    setGame(next);
   };
 
   /** the player who has to decide something right now: the defender while an attack is pending */
@@ -93,16 +106,17 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
   const autoBlock = twoP && game.phase === 'defend' && defender.ladder.length === 0 && defender.hand.length === 0;
   useEffect(() => {
     if (!autoBlock) return;
-    const t = setTimeout(() => setGame((g) => (g.phase === 'defend' ? apply(g, { type: 'block', pull: 0 }) : g)), 1200);
+    const t = setTimeout(() => act({ type: 'block', pull: 0 }), 1500);
     return () => clearTimeout(t);
-  }, [autoBlock, game.turn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoBlock, game]);
   const handOff = twoP && game.phase !== 'over' && !autoBlock && holder !== deciding;
 
   // The computer takes one step at a time so each move can be followed.
   useEffect(() => {
     if (!cpuMove) return;
     // after a reroll, hold a little longer so the new dice can be read
-    const delay = reroll ? 1900 : game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
+    const delay = reroll ? 1900 : callouts ? CALLOUT_MS + 100 : game.phase === 'roll' ? 900 : game.phase === 'defend' ? 1000 : 750;
     const t = setTimeout(() => act(chooseAction(game, level ?? 'normal')), delay);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,7 +215,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
 
       <div className="board">
         <div className="mats">
-          <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} reroll={reroll?.who === oppIdx ? reroll : undefined} />
+          <Panel game={game} idx={oppIdx} you={false} label={names[oppIdx]} reroll={reroll?.who === oppIdx ? reroll : undefined} callout={callouts?.c[oppIdx] ? { c: callouts.c[oppIdx]!, key: callouts.key } : undefined} />
 
           <section className="market" aria-label="Move market">
             <div className="market-head">
@@ -256,6 +270,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
             you={!handOff && !autoBlock}
             label={names[myIdx]}
             reroll={reroll?.who === myIdx ? reroll : undefined}
+            callout={callouts?.c[myIdx] ? { c: callouts.c[myIdx]!, key: callouts.key } : undefined}
             onPlace={(die) => act({ type: 'place', die })}
             onStrike={(level) => act({ type: 'strike', level })}
             onHeal={() => act({ type: 'heal' })}
@@ -322,6 +337,7 @@ export function Match({ you, cpu, level, resume, onQuit, onRules }: MatchProps) 
             <>
               <button type="button" className="btn btn-primary" onClick={() => {
                 setHolder(null);
+                setCallouts(null);
                 setGame(freshGame(you, cpu));
               }}>
                 Rematch
