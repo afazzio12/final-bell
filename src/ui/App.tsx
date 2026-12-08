@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { initials } from './initials';
 import type { Level } from '../engine/ai';
 import type { Wrestler } from '../engine/types';
@@ -36,6 +36,8 @@ export function App() {
   const [pickId, setPickId] = useState(saved.pick ?? WRESTLERS[0].id);
   const pick = roster.find((w) => w.id === pickId) ?? WRESTLERS[0];
   const setPick = (w: Wrestler) => setPickId(w.id);
+  /** whether the picked wrestler's stats are open under the grid */
+  const [showStats, setShowStats] = useState(false);
   /** the build open in the creator, or null */
   const [draft, setDraft] = useState<Build | null>(null);
   const pickedBuild = customs.find((c) => c.id === pick.id);
@@ -136,56 +138,78 @@ export function App() {
             </div>
           </div>
           <h2>{twoP ? 'Player 1: choose your wrestler' : 'Choose your wrestler'}</h2>
-          <div className="roster">
-            {roster.map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                className={`card ${pick.id === w.id ? 'card-on' : ''}`}
-                style={{ ['--w-color' as string]: w.color, ['--w-accent' as string]: w.accent }}
-                aria-pressed={pick.id === w.id}
-                onClick={() => setPick(w)}
-              >
-                <div className="card-head">
-                  <div className="avatar" aria-hidden>
+          <div className="squares">
+            {roster.map((w) => {
+              const on = pick.id === w.id;
+              return (
+                <Fragment key={w.id}>
+                <button
+                  type="button"
+                  className={`square ${on ? 'square-on' : ''}`}
+                  style={{ ['--w-color' as string]: w.color, ['--w-accent' as string]: w.accent }}
+                  aria-pressed={on}
+                  aria-expanded={on && showStats}
+                  onClick={() => {
+                    // tap to pick and see the stats; tap the same one again to close them
+                    setShowStats(on ? !showStats : true);
+                    setPick(w);
+                  }}
+                >
+                  <span className="avatar" aria-hidden>
                     {initials(w.name)}
+                  </span>
+                  <span className="square-name">{w.name}</span>
+                </button>
+                {on && showStats && (
+            <div className="card card-on stats" style={{ ['--w-color' as string]: pick.color, ['--w-accent' as string]: pick.accent }}>
+              <div className="card-head">
+                <div className="avatar" aria-hidden>
+                  {initials(pick.name)}
+                </div>
+                <div>
+                  <div className="panel-name">{pick.name}</div>
+                  <div className="panel-style">
+                    {pick.style} · {pick.maxHealth} Health
                   </div>
-                  <div>
-                    <div className="panel-name">{w.name}</div>
-                    <div className="panel-style">
-                      {w.style} · {w.maxHealth} Health
+                </div>
+              </div>
+              <p>{pick.blurb}</p>
+              {pick.trait && (
+                <p className="card-trait">
+                  <strong>{pick.trait.name}:</strong> {pick.trait.text}
+                </p>
+              )}
+              <div className="card-mat">
+                {pick.levels
+                  .map((lv, i) => ({ lv, i }))
+                  .reverse()
+                  .map(({ lv, i }) => (
+                    <div key={i} className="card-mat-row" aria-label={`Level ${i + 1}: climb with ${SYMBOL_NAME[lv.climb]}, strike with ${SYMBOL_NAME[lv.strike]} for ${lv.damage}`}>
+                      <span className="mat-num">{i + 1}</span>
+                      <span className="mini">
+                        <Icon glyph={lv.climb} />
+                      </span>
+                      <span className={`mini die-${lv.strike}`}>
+                        <Icon glyph={lv.strike} />
+                      </span>
+                      <span>{lv.damage} dmg</span>
                     </div>
-                  </div>
-                </div>
-                <p>{w.blurb}</p>
-                {w.trait && (
-                  <p className="card-trait">
-                    <strong>{w.trait.name}:</strong> {w.trait.text}
-                  </p>
+                  ))}
+              </div>
+              <div className="card-tiers">
+                <span>Signatures: {pick.signatures.map((c) => c.name).join(', ')}</span>
+              </div>
+            </div>
                 )}
-                <div className="card-mat">
-                  {w.levels
-                    .map((lv, i) => ({ lv, i }))
-                    .reverse()
-                    .map(({ lv, i }) => (
-                      <div key={i} className="card-mat-row" aria-label={`Level ${i + 1}: climb with ${SYMBOL_NAME[lv.climb]}, strike with ${SYMBOL_NAME[lv.strike]} for ${lv.damage}`}>
-                        <span className="mat-num">{i + 1}</span>
-                        <span className="mini">
-                          <Icon glyph={lv.climb} />
-                        </span>
-                        <span className={`mini die-${lv.strike}`}>
-                          <Icon glyph={lv.strike} />
-                        </span>
-                        <span>{lv.damage} dmg</span>
-                      </div>
-                    ))}
-                </div>
-                <div className="card-tiers">
-                  <span>Signatures: {w.signatures.map((c) => c.name).join(', ')}</span>
-                </div>
-              </button>
-            ))}
+                </Fragment>
+              );
+            })}
           </div>
+          {!showStats && (
+            <p className="picked-line">
+              <strong>{pick.name}</strong> · {pick.style} · {pick.maxHealth} Health. Tap again to see stats.
+            </p>
+          )}
           <div className="menu-actions custom-actions">
             {customs.length < CUSTOM_MAX && (
               <button type="button" className="btn" onClick={() => setDraft(blankBuild(`custom-${Date.now().toString(36)}`))}>

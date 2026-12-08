@@ -119,6 +119,61 @@ p {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
 }
+.squares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  /* dense: the open stats take a full row and the squares after them fill the row above */
+  grid-auto-flow: dense;
+  gap: 8px;
+}
+.square {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  aspect-ratio: 1;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.square .avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 0.9rem;
+}
+.square-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.square-on {
+  border-color: var(--w-color);
+  box-shadow: 0 0 0 2px var(--w-color) inset;
+}
+.square:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.stats {
+  cursor: default;
+  grid-column: 1 / -1;
+}
+.picked-line {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.picked-line strong {
+  color: var(--text);
+}
 .card {
   font: inherit;
   color: inherit;
